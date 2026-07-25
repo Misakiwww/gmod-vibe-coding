@@ -110,6 +110,15 @@ or a future profile add-on).
 See `docs/maintenance.md`. The skeleton tracks `@mindfoldhq/trellis` updates;
 `tools/trellis_workspace/` + `.harness/shared/*.json` govern fork divergence.
 
+### Sync vendored / parameterized copies
+
+- `npm run sync:vendor` — update `vendor/gitnexus-gmod/dist/` from the
+  `glua-intel-platform` fork (git pull + build + rsync).
+- `npm run sync:tools` — update `profiles/gmod/tools/` from a jailbreak source
+  repo (sed jailbreak→generic + grep residual verify).
+
+See [`docs/sync.md`](docs/sync.md) for paths, capability boundary, and troubleshooting.
+
 ## License
 
 MIT

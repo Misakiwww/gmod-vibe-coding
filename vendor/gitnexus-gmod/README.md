@@ -52,7 +52,9 @@ rsync -a --delete --exclude node_modules --exclude src \
   /path/to/glua-intel-platform/gitnexus/dist/  vendor/gitnexus-gmod/dist/
 ```
 
-A dedicated fork→vendor sync script is tracked as a follow-up (design §8 R2).
+A dedicated fork→vendor sync script is available: `npm run sync:vendor`
+(`scripts/sync-vendor.mjs`) — wraps the `git pull` + `npm run build` + `rsync`
+above. See `docs/sync.md` for fork path configuration.
 
 ## License
 

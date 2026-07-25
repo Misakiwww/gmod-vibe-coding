@@ -14,7 +14,9 @@
     "add:gitnexus": "node scripts/add-gitnexus.mjs",
     "add:gmod": "node scripts/add-gmod.mjs",
     "add:smart-search": "node scripts/add-smart-search.mjs",
-    "add:assay": "node scripts/add-assay.mjs"
+    "add:assay": "node scripts/add-assay.mjs",
+    "sync:vendor": "node scripts/sync-vendor.mjs",
+    "sync:tools": "node scripts/sync-tools.mjs"
   },
   "dependencies": {
     "@mindfoldhq/trellis": "^0.6.9"

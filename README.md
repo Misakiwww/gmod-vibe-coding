@@ -58,6 +58,21 @@ tooling (`lua_contract_lint`, `luals_check`, `deploy_orchestrator`, map tools),
 GMod guardrails (G1-G9), and a LuaLS config tuned for GMod. Generic — works for
 any GMod gamemode/addon. See [`docs/gmod-profile.md`](docs/gmod-profile.md).
 
+## Evidence research stack (optional)
+
+```bash
+npm run add:smart-search
+npm run add:assay
+```
+
+Layers two open-source tools that strengthen `gmod-evidence-research`:
+[smart-search](https://github.com/konbakuyomu/smartsearch) (multi-provider web
+research CLI) + [assay](https://github.com/X-T-E-R/assay) (evidence → decision
+→ knowledge workbench). The dist `gmod-evidence-research` SKILL stays generic
+and works without them — these are a quality-of-life upgrade for deeper search
+and persistent decision/knowledge tracking. See
+[`docs/evidence-stack.md`](docs/evidence-stack.md).
+
 ## Stepwise install contract
 
 This is **ST1 (base skeleton)**. Optional add-ons are layered on by separate
@@ -69,7 +84,7 @@ sub-tasks / add-scripts (not yet implemented in ST1):
 | **ST2** | GitNexus — code-intelligence (`npm run add:gitnexus`) | **this release** |
 | **ST3** | GMod profile — GMod agents/skills/spec/guardrails/gates + GMod GitNexus phases (`npm run add:gmod`) | **this release** |
 | ST4 | Path parameterization (server-sync + hotreload, gamemode-agnostic) | **this release** |
-| ST5 | MCP servers — external MCP docs & wiring | coming in ST5 |
+| ST5 | Evidence research stack — smart-search + assay (`npm run add:smart-search` / `add:assay`) | **this release** |
 | ST6 | Tests + multi-platform verification + publish | coming in ST6 |
 
 ## What's in the skeleton

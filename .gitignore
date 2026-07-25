@@ -9,3 +9,6 @@ __pycache__/
 .trellis/workspace/
 .trellis/tasks/*/
 .harness/reports/workspace-transaction/
+
+# user-installed clones (add:assay — not dist assets)
+vendor/assay/

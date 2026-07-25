@@ -12,7 +12,9 @@
     "init": "node init.mjs",
     "smoke": "node init.mjs --smoke",
     "add:gitnexus": "node scripts/add-gitnexus.mjs",
-    "add:gmod": "node scripts/add-gmod.mjs"
+    "add:gmod": "node scripts/add-gmod.mjs",
+    "add:smart-search": "node scripts/add-smart-search.mjs",
+    "add:assay": "node scripts/add-assay.mjs"
   },
   "dependencies": {
     "@mindfoldhq/trellis": "^0.6.9"

@@ -201,6 +201,10 @@ What you got:
   - GMod agents/skills: gmod-explore, gmod-evidence-research.
   - GMod tools: deploy_orchestrator, luals_check, lua_contract_lint,
     bsp_*/mapport/full_repack, glua_sim_runner.
+  - server-sync + hotreload (parameterized, gamemode-agnostic):
+    tools/server-sync/ (remote deploy/pull/backup/stage) and
+    tools/hotreload/ (mapchange hot-reload, gluapack feature-flagged).
+    A policy template is at tools/server-sync/policy.yaml.example.
   - GMod spec guides: gmod-guardrails, testing-layers.
   - gates.py G1 core-file list filled with standard gamemode files.
   - .luarc.json (LuaLS / GMod) at project root.
@@ -225,10 +229,12 @@ Next steps:
   5. Customize gates-g1.txt / lua_contract_lint.py GMOD_* env to match
      your gamemode layout (see profiles/gmod/spec/guides/gmod-guardrails.md).
 
+  6. Configure remote deploy / hot-reload (only if you use them):
+     cp tools/server-sync/policy.yaml.example tools/server-sync/policy.yaml
+     Then fill in your gamemode name, SSH alias, remote roots, and addon
+     whitelist. See tools/hotreload/README.md and docs/gmod-profile.md.
+
 Notes:
   - The vendored dist is from the glua-intel-platform fork. To update it,
     re-sync from the fork build (see vendor/gitnexus-gmod/README.md).
-  - server-sync/remote.py and hotreload/ are NOT in this profile — they
-    require project-specific deployment config. Adapt them from the
-    jailbreak reference if you need remote deploy/hot-reload.
 `);

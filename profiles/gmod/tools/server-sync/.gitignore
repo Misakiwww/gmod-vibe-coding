@@ -1,0 +1,3 @@
+# 部署前备份产物 (server-sync.py remote --backup / --apply 自动备份)。
+# 备份是远程 live 当前版本的本地回滚点, 不入库。
+backups/

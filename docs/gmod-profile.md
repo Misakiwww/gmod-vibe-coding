@@ -15,7 +15,7 @@ Run `npm run add:gmod` in your project (after `npm run init`). It overlays
 | **GMod GitNexus** (vendored dist) | `vendor/gitnexus-gmod/` | Compiled GitNexus with `gmod_scope` / `gmod_routes` / `gmod_metatype` phases. Runtime deps fetched via `npm install` in that dir. |
 | **Agents** | `.claude/agents/` | `gmod-explore.md` — read-only GMod grounding agent. |
 | **Skills** | `.claude/skills/` | `gmod-evidence-research/` — compile validated evidence packs for uncertain GMod questions. |
-| **Tools** | `tools/` | `deploy_orchestrator.py`, `luals_check.py`, `lua_contract_lint.py`, `bsp_asset_packer.py`, `bsp_converter.py`, `mapport.py`, `mapport_config.py`, `full_repack.py`, `glua_sim_runner.py` (+ test). |
+| **Tools** | `tools/` | `deploy_orchestrator.py`, `luals_check.py`, `lua_contract_lint.py`, `bsp_asset_packer.py`, `bsp_converter.py`, `mapport.py`, `mapport_config.py`, `full_repack.py`, `glua_sim_runner.py` (+ test), plus `server-sync/` (parameterized remote deploy/pull/backup/stage) and `hotreload/` (mapchange hot-reload, gluapack feature-flagged) with a `policy.yaml.example` template. |
 | **Spec guides** | `.trellis/spec/guides/` | `gmod-guardrails.md` (G1-G9), `testing-layers.md` (L1/L2/L3). |
 | **LuaLS config** | `.luarc.json` | LuaJIT runtime, GMod engine globals, `gamemodes/` + `lua/` search paths. |
 | **Gates G1** | `.trellis/scripts/common/gates.py` | `G1_CORE_FILES` filled with standard gamemode bootstrap files. |
@@ -25,9 +25,6 @@ Run `npm run add:gmod` in your project (after `npm run init`). It overlays
 - **GMod API definitions** (luttje/glua-api-snippets) — fetched separately
   (upstream-maintained, frequently updated). See step 1 below.
 - **LuaLS binary** (`lua-language-server`) — install via npm/VSCode separately.
-- **server-sync/remote.py and hotreload/** — these are deployment primitives
-  that require project-specific config (gamemode paths, addon whitelist). They
-  are not vendored; adapt them from the reference if you need remote deploy.
 
 ## Post-install steps
 
@@ -45,6 +42,57 @@ node vendor/gitnexus-gmod/dist/cli/index.js setup
 # 4. (optional) LuaLS static checks
 npm install -g lua-language-server
 python tools/luals_check.py
+```
+
+## Remote deploy & hot-reload (optional)
+
+`tools/server-sync/` and `tools/hotreload/` ship parameterized (gamemode-agnostic).
+Both are driven by `tools/server-sync/policy.yaml`.
+
+1. Create your policy from the template:
+   ```bash
+   cp tools/server-sync/policy.yaml.example tools/server-sync/policy.yaml
+   ```
+2. Fill in your gamemode name (`ProjectGamemode` / `RemoteGamemode`), SSH alias,
+   remote roots, and your addon whitelist (`IncludeAddons`).
+3. Smoke test (dry-run, no writes):
+   ```bash
+   cd tools/server-sync && python server-sync.py remote --target test --dry-run
+   ```
+4. (optional) Hot-reload via mapchange — see `tools/hotreload/README.md`.
+   The `Gluapack.enabled` flag defaults to `false`; enable it only if your
+   gamemode ships the gluapack FastDL CDN pipeline.
+
+### Hot-reload trigger detection
+
+`deploy_orchestrator.py` triggers + waits for a map change via a generic
+`MapChangeTrigger` (`tools/hotreload/trigger.py`), selected by
+`policy.Hotreload.trigger`. Pick based on your server:
+
+- **`daemon`** (default) — this profile ships `stage.py` + `apply_daemon.py`
+  (push shadow, local rsync shadow→live, wait `done.txt`). Use when you can run
+  the apply daemon on the server (systemd / screen).
+- **`shim`** — the server gamemode ships its own hotreload shim addon
+  (check `gamemode/lua/autorun/` for a shim script). Configure
+  `Hotreload.shim.{prefix, ok_marker, fail_marker, changenow_cmd}` to match the
+  shim's console output. All names are generic (not tied to any project's shim).
+- **`rcon`** — bare srcds, no shim, no daemon. Orchestrator sends
+  `changelevel <map>` over the screen/RCON channel + waits for the map name to
+  reload.
+- **`manual`** — operator changes the map by hand; orchestrator just prints a hint.
+
+Default `daemon` covers the common case (the profile installs stage+daemon).
+Override in `policy.yaml`:
+
+```yaml
+Hotreload:
+  trigger: shim            # or daemon | rcon | manual
+  shim:
+    prefix: "[hotreload]"
+    ok_marker: "sync done"
+    fail_marker: "HOLD_TIMEOUT"
+    flag_subdir: "data/hotreload"
+    changenow_cmd: "lua_run changeNow(engine.ActiveGamemode(), game.GetMap())"
 ```
 
 ## Customizing for your project

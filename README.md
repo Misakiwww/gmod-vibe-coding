@@ -68,7 +68,7 @@ sub-tasks / add-scripts (not yet implemented in ST1):
 | **ST1** | Base skeleton (Trellis + generic agents/skills/hooks/tools) | **this release** |
 | **ST2** | GitNexus — code-intelligence (`npm run add:gitnexus`) | **this release** |
 | **ST3** | GMod profile — GMod agents/skills/spec/guardrails/gates + GMod GitNexus phases (`npm run add:gmod`) | **this release** |
-| ST4 | Path parameterization (tools/ hardcoded paths) | coming in ST4 |
+| ST4 | Path parameterization (server-sync + hotreload, gamemode-agnostic) | **this release** |
 | ST5 | MCP servers — external MCP docs & wiring | coming in ST5 |
 | ST6 | Tests + multi-platform verification + publish | coming in ST6 |
 

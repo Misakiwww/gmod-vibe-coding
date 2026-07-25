@@ -1,0 +1,107 @@
+# server-sync + hotreload policy template (generic, gamemode-agnostic).
+#
+# Copy this file to policy.yaml and fill in your project's values.
+# Key names are generic (no project-specific identifiers) so the same
+# tools work for any GMod gamemode/addon project.
+
+# --- srcds root on the operator's machine (sync/deploy local server) ---
+ServerRoot: 'D:\steamcmd\gmod\garrysmodds\garrysmod'
+
+# --- subpaths under ServerRoot / project root ---
+AddonsSubpath: 'garrysmod\addons'              # remote addons dir
+GamemodeSubpath: 'garrysmod\gamemodes\my-gamemode'  # remote gamemode dir (must match RemoteGamemode tree)
+ProjectAddons: 'addons'                        # repo-local addons dir
+ProjectGamemode: 'my-gamemode'                 # repo-local gamemode dir (the staging tree name)
+
+DefaultRemoteTarget: test
+
+RemoteTargets:
+  test:
+    SshAlias: my-test-server                   # ~/.ssh/config alias
+    Root: '/data/my-test-server/garrysmod'     # remote live garrysmod dir
+    Staging: '/data/my-test-server/_stage'     # remote isolated staging (must NOT equal/contain Root)
+    HotreloadShadow: '/data/my-test-server/_hotreload_shadow'  # hotreload shadow (must NOT equal/contain Root)
+  prod:
+    SshAlias: my-prod-server
+    Root: '/data/my-prod-server/garrysmod'
+    Staging: '/data/my-prod-server/_stage'
+    HotreloadShadow: '/data/my-prod-server/_hotreload_shadow'
+
+# --- remote gamemode path (relative to Root) ---
+RemoteGamemode: 'gamemodes/my-gamemode'        # remote tree under Root (matches GamemodeSubpath's basename)
+RemoteAddons: 'addons'                         # remote addons tree under Root
+
+# --- addon whitelist (deploy direction: project -> server) ---
+# Fill with your addon directory names. Empty = deploy nothing from addons/.
+IncludeAddons: []
+# Example: [my-addon, hud, mapvoting]
+
+# --- addon exclude (sync/deploy both directions) ---
+ExcludeAddons: []
+# Example: [deprecated-addon, large-resources-addon]
+
+# --- deploy-time include name patterns (regex, case-insensitive) ---
+DeployIncludeAddons: []
+DeployIncludeNamePatterns: []
+
+# --- file-level filters (generic, keep defaults unless you know why) ---
+ExcludeExtensions: []        # e.g. [bak, tmp]
+RemoteExcludeExtensions: []  # extra excludes for remote direction
+RemoteExcludeFileNames:
+  - config.lua               # protect real server config from deploy overwrite
+RemoteExcludeNamePatterns: []
+RemoteExcludeAddons: []
+
+TextExtensions:
+  - lua
+  - txt
+  - md
+  - json
+  - yaml
+  - yml
+  - vmt
+  - vmf
+  - cfg
+  - ini
+  - properties
+
+# --- suspicious-pattern hints (sync PROJECT_ONLY report only) ---
+SuspiciousProjectOnlyPatterns: []
+
+# --- gluapack FastDL CDN pipeline (opt-in, default off) ---
+# Most projects leave this disabled. Enable only if your gamemode ships the
+# gluapack plugin and you run a FastDL CDN that serves the packed .bsp.bz2.
+Gluapack:
+  enabled: false
+  # When enabled, fill these (see your gluapack distribution for values):
+  # Source: '/path/to/gluapack-distribution'
+  # RequiredForClientLua: true
+  # PackDir: 'data/gluapack'
+  # ConsoleLog: 'console.log'
+  # DownloadUrlConVar: 'sv_downloadurl'
+  # Platform: 'linux64'
+  # VerifyTimeoutSeconds: 180
+  # PollSeconds: 1.0
+  # CdnDownloadChecks: 2
+  # CdnCheckIntervalSeconds: 5.0
+  # RequireResourceRegistration: true
+
+# --- map-change trigger selection (hotreload) ---
+# Pick how deploy_orchestrator triggers + waits for a map change so the
+# staged shadow goes live. Default `daemon` (this profile ships stage.py +
+# apply_daemon.py). Detect your server setup to pick (see docs/gmod-profile.md
+# "Hot-reload trigger detection"):
+#   - server gamemode/lua/autorun has a hotreload shim addon → `shim`
+#   - bare srcds, no shim, no daemon                          → `rcon`
+#   - manual (operator changes map by hand)                   → `manual`
+Hotreload:
+  trigger: daemon   # daemon (default) | shim | rcon | manual
+  shim:             # used only when trigger=shim
+    prefix: "[hotreload]"
+    ok_marker: "sync done"
+    fail_marker: "HOLD_TIMEOUT"
+    flag_subdir: "data/hotreload"
+    changenow_cmd: "lua_run changeNow(engine.ActiveGamemode(), game.GetMap())"
+  # rcon:            # used only when trigger=rcon
+  #   changelevel_cmd: null   # null → derived from current map at trigger time
+  #   poll_seconds: 2.0

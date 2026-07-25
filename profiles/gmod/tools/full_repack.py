@@ -14,13 +14,18 @@ try:
 except ImportError:
     _HAS_SRCTOOLS = False
 
-# Default paths for direct invocation as a script (kept for backward
-# compatibility).  When called via the mapport CLI, paths come from the
-# config file or CLI flags instead.
-V20_BSP = r"E:\SteamLibrary\steamapps\common\GarrysMod\garrysmod\maps\jb_scp_zaza_cs_v20.bsp"
-OUTPUT  = r"E:\SteamLibrary\steamapps\common\GarrysMod\garrysmod\maps\jb_scp_zaza_cs.bsp"
-CSGO_VPK_PATH = r"D:\SteamLibrary\steamapps\common\csgo legacy\csgo\pak01_dir.vpk"
-CSS_VPK_PATH  = r"E:\SteamLibrary\steamapps\common\Counter-Strike Source\cstrike\cstrike_pak_dir.vpk"
+# Generic repack tool: paths are NOT hardcoded. Two entry modes:
+#   1. CLI flags:        python full_repack.py --v20-bsp <in.bsp> --output <out.bsp> \
+#                                   --csgo-vpk <csgo.vpk> --css-vpk <css.vpk>
+#   2. mapport CLI:      paths come from mapport config file (the --v20-bsp / --output
+#                        flags here mirror mapport_config.V20_BSP / OUTPUT keys; see
+#                        mapport.py for config-driven invocation).
+# Module-level defaults are None: calling repack() directly requires explicit args,
+# and running the script with no flags prints usage and exits.
+V20_BSP = None
+OUTPUT = None
+CSGO_VPK_PATH = None
+CSS_VPK_PATH = None
 
 HEADER_SIZE = 1036
 LUMP_COUNT = 64
@@ -640,8 +645,48 @@ def repack(
 
 
 def main():
-    """Backward-compatible entry point using module-level constants."""
-    repack(V20_BSP, OUTPUT, CSGO_VPK_PATH, CSS_VPK_PATH)
+    """CLI entry point.
+
+    Parses flags (``--v20-bsp`` / ``--output`` / ``--csgo-vpk`` / ``--css-vpk``)
+    and forwards them to :func:`repack`. Falls back to the module-level constants
+    for any flag omitted, so callers that set ``full_repack.V20_BSP`` etc. before
+    invoking still work (matches the historical direct-invocation contract).
+
+    When no flags are given AND no module-level constant is set, prints usage
+    and exits non-zero (paths are project-specific — this tool does not ship
+    hardcoded defaults).
+    """
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        prog="full_repack.py",
+        description="Repack a v20 BSP with all missing assets (generic, no hardcoded paths).",
+    )
+    ap.add_argument("--v20-bsp", default=V20_BSP,
+                    help="input v20 .bsp path (or set full_repack.V20_BSP)")
+    ap.add_argument("--output", default=OUTPUT,
+                    help="output .bsp path (or set full_repack.OUTPUT)")
+    ap.add_argument("--csgo-vpk", default=CSGO_VPK_PATH,
+                    help="CSGO pak01_dir.vpk path (or set full_repack.CSGO_VPK_PATH)")
+    ap.add_argument("--css-vpk", default=CSS_VPK_PATH,
+                    help="CS:S cstrike_pak_dir.vpk path (or set full_repack.CSS_VPK_PATH)")
+    args = ap.parse_args()
+
+    missing = [
+        name for name, val in (
+            ("--v20-bsp", args.v20_bsp),
+            ("--output", args.output),
+            ("--csgo-vpk", args.csgo_vpk),
+            ("--css-vpk", args.css_vpk),
+        ) if not val
+    ]
+    if missing:
+        ap.error(
+            "missing required path(s): "
+            + ", ".join(missing)
+            + " (pass them as CLI flags, or set the corresponding module constant)"
+        )
+    repack(args.v20_bsp, args.output, args.csgo_vpk, args.css_vpk)
 
 
 if __name__ == "__main__":

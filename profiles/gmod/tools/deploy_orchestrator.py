@@ -45,7 +45,8 @@ _THIS = Path(__file__).resolve()
 _TOOLS_DIR = _THIS.parent                  # tools/
 _CLI_DIR = _TOOLS_DIR / "cli"              # tools/cli — 让 report.py 的 `from _events import emit_event` 成立
 _SERVER_SYNC_DIR = _TOOLS_DIR / "server-sync"  # tools/server-sync — import RemoteEngine/policy
-for _p in (_CLI_DIR, _SERVER_SYNC_DIR, _TOOLS_DIR):
+_HOTRELOAD_DIR = _TOOLS_DIR / "hotreload"      # tools/hotreload — import trigger 抽象(MapChangeTrigger)
+for _p in (_CLI_DIR, _SERVER_SYNC_DIR, _HOTRELOAD_DIR, _TOOLS_DIR):
     _sp = str(_p)
     if _sp not in sys.path:
         sys.path.insert(0, _sp)
@@ -59,6 +60,8 @@ from orchestration import Ctx, Pipeline, Report, Stage, StageResult  # noqa: E40
 from mcp_ssh.session_manager import SessionManager  # noqa: E402
 from mcp_ssh.screen_helper import screen_list, screen_send  # noqa: E402
 from mcp_ssh.console_reader import console_read  # noqa: E402
+# 通用换图触发器(policy.Hotreload.trigger 选 daemon/shim/rcon/manual)
+from trigger import MapChangeTrigger, TriggerCtx, make_trigger  # noqa: E402  — tools/hotreload/trigger.py
 
 
 # Windows 控制台 UTF-8(同 stage.py / cli.py)
@@ -80,35 +83,15 @@ PROJECT_ROOT = _TOOLS_DIR.parent  # tools/ → repo
 # test screen 名固定 ``gmod``(prd Q5:首版只 test,无需动态解析)
 _SCREEN_TEST = "gmod"
 
-# changeNow 注入命令(prd「热更新机制纠正」段:被 jb_hotreload shim 拦截)
-_CHANGENOW_CMD = "lua_run changeNow(engine.ActiveGamemode(), game.GetMap())"
-
 # console_verify 等 hot-reload 完成信号的超时秒数(implement 风险点 #3)
 _CONSOLE_VERIFY_TIMEOUT_S = 60.0
 
-# 过滤的 console 噪音行(implement 风险点 #3)
-_NOISE_PATTERNS = [
-    re.compile(r"\[纪律系统\] WARN"),
-]
+# 过滤的 console 噪音行:仅放真正项目无关的通用噪声。某 gamemode 的私有业务噪声
+# (如内部模块的 WARN 输出)由该项目的 policy/console 配置处理,这里保持空,
+# 避免把特定 gamemode 的私有噪声写死进通用工具。
+_NOISE_PATTERNS: list[re.Pattern] = []
 
-# console_verify 期望见到的 hot-reload 完成信号 marker
-# 必须与 jb_hotreload shim 实际 log() 输出逐字对齐——shim log() 前缀恒为 "[jb_hotreload] "。
-# 成功信号:addons/jb_hotreload/lua/autorun/server/sv_jb_hotreload.lua:91
-#   log("sync done — resuming map change with new code.")
-# 取 ASCII 稳定前缀做大小写无关子串匹配,规避 em-dash/编码差异。
-# NOTE(2026-07-22 误报根因):旧三条 marker 全部虚构,从不出现——
-#   "shadow→live applied" 标错模块(那是 apply_daemon,且写自己的 *.log 不进 srcds console.log);
-#   "hot-reload complete" repo 零匹配;gamemode 也不打印 "init.lua loaded"。
-#   → console_verify 60s 内永远等不到 → 误报 "no marker",而 shim 实已 sync done+release(部署成功)。
-_RELOAD_OK_MARKERS = [
-    "[jb_hotreload] sync done",  # shim 成功:done.txt 命中 → release 换图(新码生效)
-]
-# shim 明确中止信号(见即停止等待,报 fail):sv_jb_hotreload.lua:78
-#   log("HOLD_TIMEOUT reached — aborting hot reload, staying on current map (no map change).")
-_RELOAD_FAIL_MARKERS = [
-    "[jb_hotreload] HOLD_TIMEOUT",
-]
-# 失败信号(见即判 fail)
+# Lua 错误签名(通用):触发即判 hot-reload 释放失败。
 _LUA_ERROR_RE = re.compile(r"Lua Error|ERROR:\s*sv_|lua/errors|attempt to index")
 
 
@@ -136,6 +119,11 @@ class DeployCtx(Ctx):
     pending_cleared: bool = False
     console_excerpt: str | None = None
     cli_override: list[str] = field(default_factory=list)
+    # MapChangeTrigger 实例(由 make_trigger(policy) 在 deploy preflight 建);
+    # None 时 fallback 到旧 hardcoded shim 行为(已被删除,所以 None 视为 manual)。
+    trigger: Any = None
+    # trigger.wait_release 在 ShimTrigger 下需要 screen_name(与 preflight 一致)
+    screen_name: str = "gmod"
 
 
 # ---------------------------------------------------------------------------
@@ -514,80 +502,84 @@ def _stage_hotreload_stage(pipeline: Pipeline, ctx: DeployCtx) -> StageResult:
     )
 
 
+def _build_trigger_ctx(ctx: DeployCtx) -> "TriggerCtx":
+    """Build a TriggerCtx from the orchestrator's DeployCtx."""
+    return TriggerCtx(
+        session_mgr=ctx.session_mgr,
+        session_id=ctx.session_id,
+        screen_name=ctx.screen_name,
+        console_offset=ctx.console_offset,
+        project_root=str(PROJECT_ROOT),
+        target=ctx.target,
+    )
+
+
+def _resolve_trigger(ctx: DeployCtx):
+    """Resolve the MapChangeTrigger for this deploy (lazy build, cached on ctx).
+
+    Defaults to ``shim`` strategy for backwards-compatible test behaviour
+    (the historical hardcoded shim path). AI installs that
+    ship stage.py + apply_daemon.py should set ``Hotreload.trigger: daemon``
+    in policy.yaml to use the daemon strategy instead.
+    """
+    if ctx.trigger is not None:
+        return ctx.trigger
+    try:
+        policy = load_policy()
+    except Exception:  # noqa: BLE001 — no policy → manual (safe default)
+        policy = {}
+    ctx.trigger = make_trigger(policy)
+    return ctx.trigger
+
+
 def _stage_trigger_changenow(pipeline: Pipeline, ctx: DeployCtx) -> StageResult:
     """trigger_changenow(test & --trigger-changenow & --apply)。
 
     dispatch_brief 红线:prod 硬编码拒绝(不注册此 stage);仅 test。
+    实现走通用 MapChangeTrigger(policy.Hotreload.trigger 选择),不再硬编码
+    具体 gamemode 的 shim 命令。
     """
     assert ctx.target == "test", "trigger_changenow only registered for test"
     assert ctx.session_mgr is not None and ctx.session_id is not None, "session required"
-    screen_send(ctx.session_mgr, ctx.session_id, _CHANGENOW_CMD, screen_name=_SCREEN_TEST)
+    trigger = _resolve_trigger(ctx)
+    tctx = _build_trigger_ctx(ctx)
+    trigger.trigger(tctx)
     ctx.changenow_injected = True
+    # 把 trigger 改后的 ctx 状态(console_offset/current_map)回写 DeployCtx
+    ctx.console_offset = tctx.console_offset
     return StageResult(
         ok=True, name="trigger_changenow", duration_s=0.0,
-        warnings=[], data={"injected": True, "cmd": _CHANGENOW_CMD},
+        warnings=[], data={"injected": True, "trigger": getattr(trigger, "name", "?")},
     )
 
 
 def _stage_console_verify(pipeline: Pipeline, ctx: DeployCtx) -> StageResult:
-    """console_verify(test & trigger_changenow & apply):增量读 console.log 等 marker。
+    """console_verify(test & trigger_changenow & apply):等 hot-reload 释放信号。
 
-    design.md §3.2:自 baseline offset 增量拉取,等 hot-reload 完成信号 / lua error / 超时(60s)。
-    过滤噪音([纪律系统] WARN 等)。
+    委托给通用 MapChangeTrigger.wait_release(policy.Hotreload.trigger 选择)。
+    ShimTrigger 仍读 console.log 找 ok/fail marker;DaemonTrigger 轮询
+    done.txt/HOLD_TIMEOUT;Rcon/Manual 各自有自己的判定。
     """
     assert ctx.session_mgr is not None and ctx.session_id is not None, "session required"
-    deadline = time.monotonic() + _CONSOLE_VERIFY_TIMEOUT_S
-    markers_seen: list[str] = []
-    fail_markers_seen: list[str] = []
-    lua_errors = 0
-    excerpt_lines: list[str] = []
-    baseline = ctx.console_offset
+    trigger = _resolve_trigger(ctx)
+    tctx = _build_trigger_ctx(ctx)
+    released = bool(trigger.wait_release(tctx, _CONSOLE_VERIFY_TIMEOUT_S))
+    # 回写 trigger 侧推进过的 console_offset(ShimTrigger 会更新)
+    ctx.console_offset = tctx.console_offset
 
-    while time.monotonic() < deadline:
-        time.sleep(2.0)
-        cr = console_read(ctx.session_mgr, ctx.session_id, offset=baseline)
-        content = cr.get("content", "")
-        baseline = cr.get("new_offset", baseline)
-        if not content:
-            continue
-        for ln in content.splitlines():
-            stripped = ln.strip()
-            if not stripped:
-                continue
-            if any(p.search(stripped) for p in _NOISE_PATTERNS):
-                continue
-            excerpt_lines.append(stripped)
-            for mk in _RELOAD_OK_MARKERS:
-                if mk.lower() in stripped.lower() and mk not in markers_seen:
-                    markers_seen.append(mk)
-            for fm in _RELOAD_FAIL_MARKERS:
-                if fm.lower() in stripped.lower() and fm not in fail_markers_seen:
-                    fail_markers_seen.append(fm)
-            if _LUA_ERROR_RE.search(stripped):
-                lua_errors += 1
-        if markers_seen or fail_markers_seen:
-            break
-
-    ctx.console_offset = baseline
-    excerpt = "\n".join(excerpt_lines[-50:])  # 末 50 行,避免报告爆
-    ctx.console_excerpt = excerpt
-    ok = bool(markers_seen) and lua_errors == 0 and not fail_markers_seen
     warnings: list[str] = []
-    if fail_markers_seen:
-        # shim 明确中止(HOLD_TIMEOUT):换图被挂起,停留在当前图旧码 → 真·部署失败,非误报
-        warnings.append(f"shim aborted hot reload (staying on current map): {fail_markers_seen}")
-    elif not markers_seen:
-        warnings.append(f"no hot-reload marker seen within {_CONSOLE_VERIFY_TIMEOUT_S}s")
-    if lua_errors:
-        warnings.append(f"{lua_errors} lua error lines detected")
+    if not released:
+        warnings.append(
+            f"hot-reload not released within {_CONSOLE_VERIFY_TIMEOUT_S}s "
+            f"(trigger={getattr(trigger, 'name', '?')})"
+        )
     return StageResult(
-        ok=ok, name="console_verify", duration_s=0.0,
+        ok=released, name="console_verify", duration_s=0.0,
         warnings=warnings,
         data={
-            "markers_seen": markers_seen,
-            "fail_markers_seen": fail_markers_seen,
-            "lua_errors": lua_errors,
-            "console_excerpt": excerpt,
+            "trigger": getattr(trigger, "name", "?"),
+            "released": released,
+            "console_excerpt": ctx.console_excerpt or "",
         },
     )
 
@@ -613,7 +605,17 @@ def _stage_teardown_cleanup(pipeline: Pipeline, ctx: DeployCtx, sr: StageResult)
                         policy, str(PROJECT_ROOT),
                         target=ctx.target, include_paths=[],
                     )
-                    flag_remote = f"{eng.remote_stage}/data/jb_hotreload/pending.txt"
+                    # pending 标志目录与 stage.py / apply_daemon.py 对齐(通用 data/hotreload,
+                    # 由 ST4 参数化;Hotreload.shim.flag_subdir 覆盖 daemon/shim 共用)。
+                    try:
+                        flag_subdir = str(
+                            (policy.get("Hotreload") or {}).get("shim", {}).get(
+                                "flag_subdir", "data/hotreload"
+                            )
+                        ).strip("/")
+                    except Exception:  # noqa: BLE001
+                        flag_subdir = "data/hotreload"
+                    flag_remote = f"{eng.remote_stage}/{flag_subdir}/pending.txt"
                     ctx.session_mgr.exec(
                         ctx.session_id,
                         f"rm -f '{flag_remote}' && echo cleared || echo noclear",

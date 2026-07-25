@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "source_commit": "{{init.commit}}",
+  "update_owner": "trellis-update-transaction",
+  "_comment": "Local fork registry. Populated by trellis-update-transaction / workspace integration as the project diverges from upstream templates. Empty entries on fresh install.",
+  "entries": [],
+  "registry_sha256": ""
+}

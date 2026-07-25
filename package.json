@@ -11,7 +11,8 @@
   "scripts": {
     "init": "node init.mjs",
     "smoke": "node init.mjs --smoke",
-    "add:gitnexus": "node scripts/add-gitnexus.mjs"
+    "add:gitnexus": "node scripts/add-gitnexus.mjs",
+    "add:gmod": "node scripts/add-gmod.mjs"
   },
   "dependencies": {
     "@mindfoldhq/trellis": "^0.6.9"

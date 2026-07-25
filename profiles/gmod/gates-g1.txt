@@ -1,0 +1,11 @@
+# G1 core-file protection list — GMod generic.
+# One repo-relative path per line. Lines starting with # are comments.
+# These are the standard GMod gamemode bootstrap files; editing them risks
+# breaking the entire gamemode load chain. Edit this list to match your layout.
+#
+# Filled by the GMod profile (add:gmod). When no profile is applied, this list
+# is empty (pure-generic skeleton).
+gamemodes/*/gamemode/shared.lua
+gamemodes/*/gamemode/init.lua
+gamemodes/*/gamemode/cl_init.lua
+gamemodes/*/gamemode/sv_hooks.lua

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "_comment": "Promotion policy. project=gmodtest. Defines how staged changes promote to canonical. Tuned per-project.",
+  "default_window": "manual",
+  "allowed_windows": ["manual", "task-complete", "continuous"],
+  "require_receipt": true,
+  "policy_sha256": ""
+}

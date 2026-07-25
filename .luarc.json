@@ -1,0 +1,81 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "LuaJIT",
+  "runtime.path": [
+    "lua/?.lua",
+    "lua/?/init.lua",
+    "gamemodes/?/gamemode/?.lua",
+    "?/init.lua"
+  ],
+  "diagnostics.globals": [
+    "GM", "GAMEMODE",
+    "include", "AddCSLuaFile", "CompileString", "CompileFile", "RunString", "RunConsoleCommand",
+    "Vector", "Angle", "Color", "Matrix", "Material", "ParticleEffect", "EmitSound",
+    "Entity", "Player", "IsValid", "IsEntity", "IsColor",
+    "isfunction", "istable", "isstring", "isnumber", "isbool",
+    "FindMetaTable", "PrintTable", "ErrorNoHalt", "ErrorNoHaltWithStack", "Error", "Msg", "MsgC", "MsgN",
+    "PrintMessage",
+    "GetConVar", "GetConVarNumber", "GetConVarString", "CreateConVar", "CreateClientConVar",
+    "GetGlobalBool", "GetGlobalString", "GetGlobalInt", "GetGlobalFloat", "GetGlobalEntity",
+    "SetGlobalBool", "SetGlobalString", "SetGlobalInt", "SetGlobalFloat", "SetGlobalEntity",
+    "LocalPlayer", "ScrW", "ScrH",
+    "SafeRemoveEntity", "SafeRemoveEntityDelayed",
+    "SortedPairs", "SortedPairsByValue", "SortedPairsByMemberValue",
+    "tobool", "Either", "Lerp", "LerpVector", "LerpAngle",
+    "DermaMenu"
+  ],
+  "workspace.library": [
+    "./library/glua-api-snippets"
+  ],
+  "workspace.checkThirdParty": false,
+  "workspace.useGitignore": true,
+  "workspace.maxPreload": 2000,
+  "workspace.preloadFileSize": 200,
+  "workspace.ignoreDir": [
+    "node_modules/**",
+    ".trellis/**",
+    "library/**",
+    "tmp/**"
+  ],
+  "diagnostics.disable": [
+    "err-nonstandard-symbol",
+    "exp-in-action",
+    "err-comment-prefix",
+    "unsupport-symbol",
+    "err-c-long-comment",
+    "unicode-name",
+    "unknown-symbol"
+  ],
+  "diagnostics.neededFileStatus": {
+    "codestar-check-upstream": "Any",
+    "ambiguity-1": "Any",
+    "assign-type-mismatch": "None",
+    "await-in-sync": "None",
+    "count-down-loop": "None",
+    "duplicate-index": "Any",
+    "duplicate-set-field": "Any",
+    "invisible": "None",
+    "missing-fields": "None",
+    "missing-global-doc": "None",
+    "missing-local-mark": "None",
+    "name-conflict": "Any",
+    "no-implicit-step": "None",
+    "redundant-value": "Any",
+    "spell-check": "None",
+    "unbalanced-assignments": "Any",
+    "undefined-doc-class": "None",
+    "undefined-doc-name": "None",
+    "undefined-doc-param": "None",
+    "undefined-env-child": "Any",
+    "undefined-field": "None",
+    "undefined-global": "Warning",
+    "unknown-cast-variable": "None",
+    "unknown-diag-code": "None",
+    "unknown-operator": "Any",
+    "unreachable-code": "Any",
+    "unused-function": "None",
+    "unused-label": "None",
+    "unused-local": "None",
+    "unused-vararg": "None"
+  }
+}

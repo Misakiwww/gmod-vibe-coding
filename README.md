@@ -45,6 +45,19 @@ MCP for all detected editors, then guides you to `gitnexus analyze .` (build
 the code index). Enables the AI to use `context` / `impact` / `query` instead
 of blind grep. See [`docs/gitnexus.md`](docs/gitnexus.md).
 
+## GMod profile (optional, for Garry's Mod projects)
+
+```bash
+npm run add:gmod
+```
+
+Layers GMod-specific tooling onto the base skeleton: GMod GitNexus phases
+(`gmod_scope` / `gmod_routes` / `gmod_metatype` — vendored fork dist), GMod
+agents (`gmod-explore`), skills (`gmod-evidence-research`), GMod-aware Lua
+tooling (`lua_contract_lint`, `luals_check`, `deploy_orchestrator`, map tools),
+GMod guardrails (G1-G9), and a LuaLS config tuned for GMod. Generic — works for
+any GMod gamemode/addon. See [`docs/gmod-profile.md`](docs/gmod-profile.md).
+
 ## Stepwise install contract
 
 This is **ST1 (base skeleton)**. Optional add-ons are layered on by separate
@@ -54,7 +67,7 @@ sub-tasks / add-scripts (not yet implemented in ST1):
 |-------|--------|--------|
 | **ST1** | Base skeleton (Trellis + generic agents/skills/hooks/tools) | **this release** |
 | **ST2** | GitNexus — code-intelligence (`npm run add:gitnexus`) | **this release** |
-| ST3 | GMod profile — GMod agents/skills/spec/guardrails/gates | coming in ST3 |
+| **ST3** | GMod profile — GMod agents/skills/spec/guardrails/gates + GMod GitNexus phases (`npm run add:gmod`) | **this release** |
 | ST4 | Path parameterization (tools/ hardcoded paths) | coming in ST4 |
 | ST5 | MCP servers — external MCP docs & wiring | coming in ST5 |
 | ST6 | Tests + multi-platform verification + publish | coming in ST6 |

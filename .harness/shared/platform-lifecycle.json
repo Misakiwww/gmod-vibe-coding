@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "_comment": "Platform lifecycle policy. project=gmodtest repo=E:/work/gmod-vibe-coding remote={{git.remote}}. Tuned per-project after install.",
+  "default_mode": "observe",
+  "allowed_modes": ["observe", "enforce-single-writer", "enforce-multi-writer"],
+  "daemon_required": true,
+  "launcher_required": true,
+  "direct_launch_mode": "observe-only",
+  "degraded_mode": "observe-only",
+  "policy_sha256": ""
+}

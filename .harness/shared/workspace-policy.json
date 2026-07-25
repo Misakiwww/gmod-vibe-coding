@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "_comment": "Workspace policy. project=gmodtest repo=E:/work/gmod-vibe-coding. Adapter-neutral safety + self-verifying history.",
+  "default_mode": "observe",
+  "fail_closed": true,
+  "promotion_window": "manual",
+  "policy_sha256": ""
+}

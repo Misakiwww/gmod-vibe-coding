@@ -34,6 +34,17 @@ Smoke test (runs end-to-end in a temp dir):
 npm run smoke
 ```
 
+## Code intelligence (optional)
+
+```bash
+npm run add:gitnexus
+```
+
+Installs [GitNexus](https://github.com/abhigyanpatwari/GitNexus) + configures
+MCP for all detected editors, then guides you to `gitnexus analyze .` (build
+the code index). Enables the AI to use `context` / `impact` / `query` instead
+of blind grep. See [`docs/gitnexus.md`](docs/gitnexus.md).
+
 ## Stepwise install contract
 
 This is **ST1 (base skeleton)**. Optional add-ons are layered on by separate
@@ -42,7 +53,7 @@ sub-tasks / add-scripts (not yet implemented in ST1):
 | Stage | Add-on | Status |
 |-------|--------|--------|
 | **ST1** | Base skeleton (Trellis + generic agents/skills/hooks/tools) | **this release** |
-| ST2 | GitNexus — code-intelligence vendoring | coming in ST2 |
+| **ST2** | GitNexus — code-intelligence (`npm run add:gitnexus`) | **this release** |
 | ST3 | GMod profile — GMod agents/skills/spec/guardrails/gates | coming in ST3 |
 | ST4 | Path parameterization (tools/ hardcoded paths) | coming in ST4 |
 | ST5 | MCP servers — external MCP docs & wiring | coming in ST5 |

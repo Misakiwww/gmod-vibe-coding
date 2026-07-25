@@ -1,0 +1,11 @@
+node_modules/
+.npm/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.trellis/.developer
+.trellis/workspace/
+.trellis/tasks/*/
+.harness/reports/workspace-transaction/

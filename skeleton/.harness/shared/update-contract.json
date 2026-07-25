@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "_comment": "Update contract. project={{project.name}} remote={{git.remote}}. Three-way fork classification + protected materialization contract.",
+  "default_classification": "intentional-divergence",
+  "protected_paths": [],
+  "receipt_required": true,
+  "policy_sha256": ""
+}

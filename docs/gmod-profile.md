@@ -138,4 +138,6 @@ cd vendor/gitnexus-gmod && npm install && cd ..
 node vendor/gitnexus-gmod/dist/cli/index.js --version
 ```
 
-A dedicated fork→vendor sync script is tracked as a follow-up.
+A dedicated fork→vendor sync script is available: `npm run sync:vendor`
+(`scripts/sync-vendor.mjs`) — wraps `git pull` + `npm run build` + the rsync above.
+See `docs/sync.md` for fork-path configuration and the parallel `sync:tools`.

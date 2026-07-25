@@ -73,6 +73,125 @@ and works without them — these are a quality-of-life upgrade for deeper search
 and persistent decision/knowledge tracking. See
 [`docs/evidence-stack.md`](docs/evidence-stack.md).
 
+## Deployment guide
+
+Two audiences: **humans** (developers following a tutorial) and **AI agents**
+(automated install + GMod server-deploy decisions). Pick your section.
+
+### For humans
+
+**Prerequisites**: Node ≥ 18, git. For GMod profile: Python 3.10+, optional
+LuaLS + glua-api-snippets, optional pnpm (assay). For server deploy: SSH alias
+to the srcds host.
+
+**1. Install the harness**
+
+```bash
+git clone <this-repo> my-project && cd my-project
+npm install            # pulls @mindfoldhq/trellis
+npm run init           # interactive: project name + platforms (claude/cursor/...)
+```
+
+`init` runs `npx @mindfoldhq/trellis init --<platforms>` + overlays this repo's
+custom layer (agents/skills/hooks/specs/tools, GMod-stripped). Non-interactive:
+`node init.mjs --name my-project --platforms claude,cursor`. Smoke: `npm run smoke`.
+
+**2. Add code intelligence (recommended)**
+
+```bash
+npm run add:gitnexus   # GitNexus MCP → context/impact/query instead of grep
+```
+
+See [`docs/gitnexus.md`](docs/gitnexus.md).
+
+**3. (GMod projects only) Add the GMod profile**
+
+```bash
+npm run add:gmod       # GMod GitNexus phases + agents + Lua tooling + server-sync/hotreload
+```
+
+Layers `gmod_scope`/`gmod_routes`/`gmod_metatype`, `gmod-explore` agent,
+`gmod-evidence-research` skill, `deploy_orchestrator`/`luals_check`/
+`lua_contract_lint`, parameterized server-sync + hotreload, GMod guardrails G1-G9.
+See [`docs/gmod-profile.md`](docs/gmod-profile.md).
+
+Optional evidence stack: `npm run add:smart-search` / `npm run add:assay`
+([`docs/evidence-stack.md`](docs/evidence-stack.md)).
+
+**4. (GMod projects) Deploy to a game server**
+
+server-sync + hotreload are parameterized (gamemode-agnostic). Configure once:
+
+```bash
+cp tools/server-sync/policy.yaml.example tools/server-sync/policy.yaml
+# fill: ProjectGamemode, RemoteGamemode, SSH alias, remote roots, IncludeAddons
+cd tools/server-sync && python server-sync.py remote --target test --dry-run
+```
+
+Then deploy + hot-reload via `deploy_orchestrator.py`. Pick `policy.Hotreload.trigger`
+based on your server — **daemon** (default, you run apply_daemon) / **shim**
+(gamemode ships a hotreload shim in `lua/autorun/`) / **rcon** (bare srcds) /
+**manual**. See [`docs/gmod-profile.md`](docs/gmod-profile.md) §Hot-reload trigger detection.
+
+**5. Verify**: `npm run smoke` · `gitnexus analyze .` → `context` · (GMod)
+`luals_check.py` clean · (GMod) `server-sync ... --dry-run` valid.
+
+### For AI agents
+
+This is a **deployment protocol** — structured to consume directly. Follow the
+decision tree; do not improvise.
+
+**Project identification** — use this dist when the project needs AI-coding
+collaboration infrastructure (Trellis workflow, multi-platform agents/skills/hooks,
+code intelligence), optionally a Garry's Mod gamemode/addon project.
+
+**Environment probe** (before install):
+
+- `node --version` ≥ 18 (else: instruct upgrade / nvm)
+- `git --version` present
+- target edit platforms (claude / cursor / codex / zcode / ...)
+- (GMod) Python 3.10+, optional LuaLS, optional SSH alias to srcds host
+
+**Install decision tree**:
+
+1. **Always**: `git clone` → `npm install` → `npm run init` (ask project name +
+   platforms if not given).
+2. **Recommended**: `npm run add:gitnexus`, then guide `gitnexus analyze .`.
+3. **If GMod project** (repo has `gamemodes/` or `addons/*.lua`): `npm run add:gmod`.
+4. **If deep research wanted** (optional): `add:smart-search`, `add:assay`.
+
+**GMod server-deploy decision** (only if add:gmod) — read
+`tools/server-sync/policy.yaml.example` → copy to `policy.yaml` → fill from probe.
+Pick `Hotreload.trigger`:
+
+```
+IF server gamemode/lua/autorun/ has a hotreload shim script:
+    trigger = shim   (set Hotreload.shim.{prefix,ok_marker,fail_marker,changenow_cmd}
+                      from the shim's actual console output)
+ELIF apply_daemon runnable on server (systemd/screen available):
+    trigger = daemon
+ELIF bare srcds with screen/RCON access:
+    trigger = rcon
+ELSE:
+    trigger = manual   (print hint; operator changes map by hand)
+```
+
+Always `server-sync.py remote --target test --dry-run` before a real deploy.
+**Never** run `--target prod --apply` without explicit user consent (orchestrator
+hard-blocks it).
+
+**Sync (maintenance)** — refresh vendored/parameterized copies when upstream
+changes: `npm run sync:vendor` (fork → vendor dist; private, needs access),
+`npm run sync:tools` (jailbreak tools → profiles/gmod/tools; sed + grep verify).
+See [`docs/sync.md`](docs/sync.md).
+
+**Do NOT**:
+
+- install all add-ons by default — ask which the project needs
+- skip `--dry-run` on first deploy / sync
+- auto-commit vendored dist changes without user review
+- run prod deploys autonomously
+
 ## Stepwise install contract
 
 This is **ST1 (base skeleton)**. Optional add-ons are layered on by separate

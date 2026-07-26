@@ -60,11 +60,11 @@ Both scripts support `--dry-run` to preview without side effects.
 `add:gitnexus` / `add:gmod`). For other editors, copy the skill directory:
 
 ```bash
-# example: sync smart-search skill to .cursor + .agents
-cp -r .claude/skills/smart-search-cli   .cursor/skills/
+# example: sync smart-search skill to .codex + .agents
+cp -r .claude/skills/smart-search-cli   .codex/skills/
 cp -r .claude/skills/smart-search-cli   .agents/skills/
 # assay-builder likewise
-cp -r .claude/skills/assay-builder      .cursor/skills/
+cp -r .claude/skills/assay-builder      .codex/skills/
 cp -r .claude/skills/assay-builder      .agents/skills/
 ```
 

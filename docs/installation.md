@@ -32,7 +32,7 @@
 
    You will be prompted for:
    - **Project name** — used for identity injection (default: `my-project`)
-   - **Platforms** — comma list of `claude,cursor,agents,zcode,codex`
+   - **Platforms** — comma list of `claude,codex`
      (default: `claude`)
 
    `init` then:
@@ -56,7 +56,7 @@
 ## Non-interactive init (CI / scripting)
 
 ```bash
-node init.mjs --name my-project --platforms claude,cursor
+node init.mjs --name my-project --platforms claude,codex
 ```
 
 Flags:

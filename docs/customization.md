@@ -49,7 +49,7 @@ If your project has a behavior simulator / contract runner, wire it there.
 
 `.harness/shared/skills/` is the canonical source for multi-platform skill
 mirrors. Add new skills here, then run `tools/harness_sync.py` to mirror to
-`.claude/`, `.agents/`, `.zcode/`.
+`.claude/`, `.agents/`, `.codex/`.
 
 ## 6. Agents
 

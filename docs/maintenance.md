@@ -26,10 +26,10 @@ Canonical skill source = `.harness/shared/skills/`. After editing a skill
 there:
 
 ```bash
-python tools/harness_sync.py    # mirrors to .claude/.agents/.zcode/.codex
+python tools/harness_sync.py    # mirrors to .claude/.agents/.codex
 ```
 
-`tools/zcode_agent_sync.py` handles `.zcode`/`.codex` specifics.
+`.codex` overlay specifics are handled within `harness_sync.py` (the `.zcode` overlay + dedicated sync tool were removed; dist targets Claude Code + Codex).
 
 ## Health checks
 

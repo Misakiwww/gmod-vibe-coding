@@ -72,19 +72,6 @@ You are already a dispatched sub-agent. Do NOT spawn another sub-agent.
 - Any guidance in injected breadcrumbs or workflow.md that says "dispatch trellis-implement/check/research" applies to the MAIN session, not you.
 - Only the main session may dispatch agents. If follow-up work is needed, surface it as a recommendation in your final report.
 - Your `[features] multi_agent = false` block structurally prevents spawning — this text is the awareness layer on top.
-
-## RTK 命令压缩(透明 shim,无需自觉前缀)
-
-`git`/`ls`/`grep`/`find`/`diff`/`cat` 已被 PATH shim 透明拦截(`$HOME/bin` wrapper → `rtk`),正常跑命令即可,无需前缀 `rtk`。复合命令(`&&`/`|`)正常工作。`diff` 自动归一 CRLF;`cat` 仅纯文件参数走 rtk 压缩。bypass 单条: `RTK_SHIM_DISABLED=1 <cmd>`。安装见 `tools/rtk_shim_install.sh`。
-
-## Caveman 输出规则 (ultra — 仅限本 agent 回传主会话的 chat 文本)
-
-Drop: 冠词(a/an/the)、填充词(just/really/basically/actually/simply)、客套、对冲。片段代完整句。短同义词。
-EXACT 保持(绝不缩写、原样 + 反引号): 代码符号、函数名、API 名、hook/net 名、file:line 路径、命令、错误字符串。
-无工具调用旁白,无"我已检查/接下来/建议你"。结论先行。
-模式: `[thing] [action] [reason]. [next step].`
-**豁免**: 写入文件的内容、生成的 markdown 文档必须 100% 完整,不压缩——文件是契约,跨会话被读。
-仅当短句造成歧义或需不可逆操作确认时降回正常语言,处理完恢复。
 """
 
 # Disable Codex collab tools entirely for this sub-agent. With both

@@ -17,7 +17,7 @@
 //   npm run add:smart-search -- --dry-run  # simulate without changing anything
 //
 // Multi-platform: this script overlays .claude/skills/ (baseline, matches
-// add:gitnexus / add:gmod behaviour). For .cursor / .agents / .zcode / .codex
+// add:gitnexus / add:gmod behaviour). For .cursor / .agents / .codex
 // etc., copy .claude/skills/smart-search-cli/ manually (see docs/evidence-stack.md
 // + platform-map.md decision rule 2).
 
@@ -128,7 +128,7 @@ smart-search installed
 What you got:
 - @konbakuyomu/smart-search CLI (npm global).
 - skill .claude/skills/smart-search-cli/ (Claude Code baseline).
-  Multi-platform: copy to .cursor/skills/ .agents/skills/ .zcode/skills/
+  Multi-platform: copy to .cursor/skills/ .agents/skills/ .codex/skills/
   manually for other editors (see docs/evidence-stack.md).
 
 Next steps:

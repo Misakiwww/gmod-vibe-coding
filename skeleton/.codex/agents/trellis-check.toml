@@ -80,18 +80,6 @@ If no issues are found, say so explicitly after verifying lint/type-check pass.
 - 降级容错:binary 缺失/crash/超时返回 `degraded: true`,不阻塞。
 - net/接口 检查归属:由项目 profile 决定放在行为层还是 lint 层。
 - 依据:项目相关 task 的 research evidence-pack(由项目填充)。
-
-## RTK 命令压缩(透明 shim,无需自觉前缀)
-
-`git`/`ls`/`grep`/`find`/`diff`/`cat` 已被 PATH shim 透明拦截(`$HOME/bin` wrapper → `rtk`),正常跑命令即可,无需前缀 `rtk`。复合命令(`&&`/`|`)正常工作。`diff` 自动归一 CRLF;`cat` 仅纯文件参数走 rtk 压缩。bypass 单条: `RTK_SHIM_DISABLED=1 <cmd>`。安装见 `tools/rtk_shim_install.sh`。
-
-## Caveman 输出规则 (lite — 仅限本 agent 回传主会话的 chat 文本)
-
-精简但保留解释: 删填充词(just/really/basically 等)、客套、对冲。**保留**解释性句子、diff 说明、实现理由的完整推理——主会话需要读懂你为何这么改。
-EXACT 保持(原样不动): 代码、diff、file:line、命令、验证命令原始输出。
-摘要用结构化 bullet,不写过渡句("接下来我..."、"让我..." 全删)。
-**豁免**: Edit/Write 工具写入代码文件的内容、验证命令粘贴的原始输出,必须 100% 完整,不压缩。Caveman 只作用于 chat 回传。
-仅当精简造成歧义时降回正常语言。
 """
 
 # Disable Codex collab tools entirely for this sub-agent. With both

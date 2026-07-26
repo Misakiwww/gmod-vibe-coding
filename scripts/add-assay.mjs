@@ -20,7 +20,7 @@
 //
 // vendor/assay/ is a clone (gitignored — see .gitignore). Multi-platform:
 // this script overlays .claude/skills/ (baseline). Copy to .cursor/.agents/
-// .zcode/.codex skills/ manually for other editors (docs/evidence-stack.md).
+// .codex skills/ manually for other editors (docs/evidence-stack.md).
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, copyFileSync, statSync } from "node:fs";
@@ -177,7 +177,7 @@ What you got:
 - assay CLI (X-T-E-R/assay) cloned -> vendor/assay/ (gitignored).
 - CLI linked globally via npm link (or invoke dist/index.js directly).
 - skill .claude/skills/assay-builder/ (Claude Code baseline).
-  Multi-platform: copy to .cursor/skills/ .agents/skills/ .zcode/skills/
+  Multi-platform: copy to .cursor/skills/ .agents/skills/ .codex/skills/
   manually for other editors (see docs/evidence-stack.md).
 
 Next steps:

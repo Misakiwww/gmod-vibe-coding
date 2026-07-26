@@ -99,7 +99,7 @@ def test_facade_status_and_degraded_enter_are_read_only(repo: Path) -> None:
     with IntegrationFacade.open(repo) as facade:
         status = facade.status()
         assert status.schema_version == 1 and status.health["writable"] is True
-        direct = facade.prepare_enter("zcode", executable=None)
+        direct = facade.prepare_enter("codex", executable=None)
         assert direct.mode == "observe-only" and direct.ticket is None
 
 
@@ -166,13 +166,12 @@ def test_platform_lifecycle_loader_rejects_state_and_hash_drift(tmp_path: Path) 
         "platforms": {
             "claude": {"state": "primary", "sync": True, "health_required": True, "launch_allowed": True},
             "codex": {"state": "fallback", "sync": False, "health_required": True, "launch_allowed": True},
-            "zcode": {"state": "compatibility", "sync": False, "health_required": False, "launch_allowed": True},
         }, "policy_sha256": "",
     }
     _write_hashed(tmp_path / "lifecycle.json", lifecycle, "policy_sha256")
     assert load_platform_lifecycle(tmp_path / "lifecycle.json").primary == "claude"
     bad = json.loads((tmp_path / "lifecycle.json").read_text(encoding="utf-8"))
-    bad["platforms"]["zcode"]["sync"] = True
+    bad["platforms"]["codex"]["sync"] = True
     (tmp_path / "lifecycle.json").write_text(json.dumps(bad), encoding="utf-8")
     with pytest.raises(IntegrationError):
         load_platform_lifecycle(tmp_path / "lifecycle.json")
@@ -181,7 +180,7 @@ def test_platform_lifecycle_loader_rejects_state_and_hash_drift(tmp_path: Path) 
 def test_cli_exact_json_envelope_and_observe_only_exit_zero(repo: Path) -> None:
     result = subprocess.run(
         [sys.executable, "-m", "tools.trellis_workspace.cli", "enter", "--repo", str(repo),
-         "zcode", "--dry-run", "--json"],
+         "codex", "--dry-run", "--json"],
         cwd=Path(__file__).parents[3], capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stderr
@@ -231,7 +230,7 @@ def test_workspace_bridge_forwards_status(repo: Path) -> None:
     assert json.loads(result.stdout)["command"] == "status"
 
 
-def test_repository_canonical_policies_local_forks_reports_and_zcode_mirrors_are_wired():
+def test_repository_canonical_policies_local_forks_reports_and_mirrors_are_wired():
     root = Path(__file__).parents[3]
     assert load_workspace_policy(root / ".harness/shared/workspace-policy.json").default_mode == "observe"
     assert load_update_contract(root / ".harness/shared/update-contract.json").convergence_required
@@ -243,9 +242,9 @@ def test_repository_canonical_policies_local_forks_reports_and_zcode_mirrors_are
     registry = load_local_forks(root / ".harness/shared/local-forks.json")
     paths = {entry.path for entry in registry.entries}
     required = {
-        "AGENTS.md", ".zcode/skills/trellis-start/SKILL.md", ".zcode/commands/trellis/start.md",
+        "AGENTS.md",
         ".codex/hooks/session-start.py", ".claude/hooks/session-start.py",
-        ".zcode/workspace-enter.cmd", ".codex/workspace-enter.cmd", ".claude/workspace-enter.cmd",
+        ".codex/workspace-enter.cmd", ".claude/workspace-enter.cmd",
     }
     assert required <= paths
     by_path = {entry.path: entry for entry in registry.entries}
@@ -257,11 +256,6 @@ def test_repository_canonical_policies_local_forks_reports_and_zcode_mirrors_are
         "index.md", "workspace-safety.md", "update-convergence.md", "transaction-convergence.md",
         "report.json",
     }
-    skill = (root / ".zcode/skills/trellis-start/SKILL.md").read_text(encoding="utf-8")
-    command = (root / ".zcode/commands/trellis/start.md").read_text(encoding="utf-8")
-    marker = "## Workspace launcher protocol"
-    assert marker in skill and marker in command
-    assert skill.split(marker, 1)[1].split("---", 1)[0] == command.split(marker, 1)[1].split("---", 1)[0]
 
 
 def test_session_start_hooks_are_detection_only_and_do_not_leak_secrets():

@@ -2,7 +2,7 @@
 
 ## 1. Scope / Trigger
 
-- Final wiring for the shared-workspace runtime across ZCode, Codex, Claude Code, and shell.
+- Final wiring for the shared-workspace runtime across Codex, Claude Code, and shell.
 - Integrates public subsystem APIs; it does not duplicate their state machines or authority.
 - Also applies when Claude project hooks/settings or launcher argv handling changes: those live files are local forks and must remain receipt-auditable.
 
@@ -19,7 +19,7 @@
 ## 3. Contracts
 
 - SessionTaskRuntime generates the authoritative token/epoch. Adapter registers once, binds Task with that identity, and returns the persisted bound session. Launcher ticket/env use exactly that token; caller-generated tokens are forbidden.
-- Explicit project launchers are the only strong platform entry. Hooks only detect ticket/mode and warn; ZCode has no hooks.
+- Explicit project launchers are the only strong platform entry. Hooks only detect ticket/mode and warn; a hook-less host relies on detection only.
 - Claude `2.1.176` sub-agent context uses native `SubagentStart` with matcher `^trellis-(implement|check|research)$`. Input uses top-level `agent_type`; output uses `hookSpecificOutput.hookEventName=SubagentStart` plus `additionalContext`. `PreToolUse(Task/Agent)` remains tested fallback code but is not simultaneously registered in live Claude settings.
 - Native `SubagentStart` has no prompt field. `trellis-check` chooses finish context only from canonical `task.json.phase == "finishing"`; prompt markers such as `[finish]` are not a second phase source.
 - `TRELLIS_GATES_OFF` is not a Stop-gate bypass. If present, the hook appends a deprecation `systemMessage`, removes it from lint subprocess env, and still evaluates lint/drift/wiki. `stop_hook_active=true` remains the loop-prevention escape.
@@ -55,7 +55,7 @@
 
 - Good: under the initial canonical `observe` policy, wrapper reports observe-only and issues no ticket. After a separately approved enforcement policy is installed, it may register/bind authority and report a strong mode only when a verified guarded Git entrypoint exists.
 - Good: Claude SubagentStart receives the active Task through `additionalContext`; project audit exits 0 while all-scope audit reports redacted local permission debt.
-- Base: ZCode executable missing; wrapper returns observe-only successfully with no secret leakage.
+- Base: platform executable missing; wrapper returns observe-only successfully with no secret leakage.
 - Base: hardening work is committed while its local-fork handoff is pending; the Task stays unarchived and the integration hash assertion remains intentionally red until lifecycle receipt convergence.
 - Bad: generating token in launcher, printing child env, adding fake Bash hooks, writing existing harness-health report paths, or updating template hashes manually.
 - Bad: registering both native SubagentStart and Task/Agent PreToolUse, using an env variable to disable Stop gates, or changing `local_hash` solely to make a test green.
@@ -65,7 +65,7 @@
 - Authority token equals persisted session and authorizes write; forged token fails.
 - CLI envelope/exit codes/redaction/ticket activation and Windows cmd quoting.
 - Child argv tests cover private sentinel validation, direct child `--dry-run`, spaces/quotes, and dry-run projection without ticket/secret.
-- Wrapper discovery/dry-run/missing executable; hook detection-only behavior; ZCode skill/command mirror.
+- Wrapper discovery/dry-run/missing executable; hook detection-only behavior; skill/command mirror.
 - Claude hook tests cover native/fallback schemas, phase-selected finish context, missing Task warning, retired bypass behavior, message merge, and `stop_hook_active`.
 - Claude audit tests cover project/all scope, JSON/text output, secret/absolute-path redaction, malformed JSON, invalid UTF-8, and IO errors.
 - Four canonical loaders, local-fork coverage and sidecar preservation.

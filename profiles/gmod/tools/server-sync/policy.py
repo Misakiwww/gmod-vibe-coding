@@ -97,19 +97,8 @@ def _load_policy_dir(policy_dir: Path) -> dict[str, Any]:
 
 
 def load_policy(policy_path: str | None = None) -> dict[str, Any]:
-    """Load policy from a single policy.yaml (default) or a modular policy/ dir.
-
-    Resolution order when *policy_path* is None:
-      1. ``policy.yaml`` next to this module (generic profile convention).
-      2. ``policy/`` directory next to this module (modular layout).
-    """
+    """Load policy from modular policy/ dir (default) or legacy single file."""
     if policy_path is None:
-        single = Path(__file__).resolve().parent / "policy.yaml"
-        if single.is_file():
-            data = yaml.safe_load(single.read_text(encoding="utf-8"))
-            if data is None or not isinstance(data, dict):
-                raise ValueError("policy file empty/invalid")
-            return data
         return _load_policy_dir(_DEFAULT_POLICY_DIR)
     path = Path(policy_path)
     if path.is_file():
@@ -153,7 +142,7 @@ def _is_sync_md_header_row(first_col: str) -> bool:
 def parse_sync_md_paths(md_path: str | Path) -> list[str]:
     """Extract repo-relative paths from sync.md table first column (backtick paths).
 
-    Only paths already in repo-relative form (``addons/...`` or ``<project_gamemode>/...``)
+    Only paths already in repo-relative form (``addons/...`` or ``<ProjectGamemode>/...``)
     are accepted. Addon-internal shorthand like ``lua/foo.lua`` (relative to an addon
     root, not the repo) is **rejected with a warning** — the sync.md author must write
     the full repo-relative path. This keeps the parser generic rather than overfitting
@@ -379,7 +368,7 @@ class MarkdownRunReport:
     """Per-execution Markdown report split into section files.
 
     Terminal output is intentionally kept short. Full lists and command output
-    are written here so RTK-compressed terminals do not hide deployment evidence.
+    are written here so narrow terminals do not hide deployment evidence.
     """
 
     def __init__(
@@ -534,29 +523,18 @@ _OPERATOR_CACHE: str | None = None
 
 
 def get_operator() -> str:
-    """Read the operator identity from env (or repo .env), defaulting to 'Admin'.
-
-    Tool-name-driven env vars (checked in order): ``SERVERSYNC_OPERATOR``,
-    ``HOTRELOAD_OPERATOR``, then generic ``OPERATOR``. The first set wins, so
-    server-sync and hotreload can share or diverge operator identity as needed.
-    """
+    """Read HOTRELOAD_OPERATOR from env (or repo .env), defaulting to 'Admin'."""
     global _OPERATOR_CACHE
     if _OPERATOR_CACHE is not None:
         return _OPERATOR_CACHE
 
-    env_keys = ("SERVERSYNC_OPERATOR", "HOTRELOAD_OPERATOR", "OPERATOR")
-    value = ""
-    for key in env_keys:
-        value = os.environ.get(key, "")
-        if value:
-            break
+    value = os.environ.get("HOTRELOAD_OPERATOR")
     if not value:
         env_path = Path(__file__).resolve().parent.parent.parent / ".env"
         if env_path.is_file():
             for line in env_path.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
-                hit = next((k for k in env_keys if line.startswith(k + "=")), None)
-                if hit:
+                if line.startswith("HOTRELOAD_OPERATOR="):
                     raw = line.split("=", 1)[1].strip()
                     value = raw.strip("\"'")
                     break
@@ -564,35 +542,42 @@ def get_operator() -> str:
     return _OPERATOR_CACHE
 
 
+_PROJECT_GAMEMODE_CACHE: str | None = None
+
+
+def get_project_gamemode() -> str:
+    """Return the repo-local gamemode directory name.
+
+    Drives path normalization in module-level helpers that have no access to a
+    loaded policy dict (normalize_repo_path / remote_log_path_for_repo_rel /
+    is_pack_relevant_lua). Sourced from PROJECT_GAMEMODE env (defaulting to
+    'gamemode' for backward compatibility); must match the
+    'ProjectGamemode' key in policy.yaml. Mirrors the get_operator() pattern.
+    """
+    global _PROJECT_GAMEMODE_CACHE
+    if _PROJECT_GAMEMODE_CACHE is not None:
+        return _PROJECT_GAMEMODE_CACHE
+    value = os.environ.get("PROJECT_GAMEMODE")
+    _PROJECT_GAMEMODE_CACHE = value or "gamemode"
+    return _PROJECT_GAMEMODE_CACHE
+
+
 # ---------------------------------------------------------------------------
 # Include path filtering
 # ---------------------------------------------------------------------------
-
-# Project gamemode tree name (repo-local directory holding the gamemode).
-# Parameterized: RemoteEngine sets this from policy['ProjectGamemode'] at
-# init so path helpers below are gamemode-agnostic. Default is a generic
-# placeholder; callers that load policy override it via set_project_gamemode().
-_project_gamemode = "gamemode"
-
-
-def set_project_gamemode(name: str) -> None:
-    """Set the project gamemode tree name used by path helpers."""
-    global _project_gamemode
-    _project_gamemode = str(name).strip().strip("/")
-
 
 def normalize_repo_path(raw: str) -> str:
     """Normalize a user-supplied repo-relative include path."""
     if not raw or not raw.strip():
         raise ValueError("--path 不能为空")
-    gm = _project_gamemode
     value = raw.replace("\\", "/").strip().strip("/")
+    gm = get_project_gamemode()
     if value.startswith(f"gamemodes/{gm}/"):
         value = f"{gm}/" + value.removeprefix(f"gamemodes/{gm}/")
     norm = str(PurePosixPath(value))
     if norm in ("", ".") or norm.startswith("../") or norm == ".." or norm.startswith("/"):
         raise ValueError(f"--path 越界: {raw}")
-    if not (norm == gm or norm.startswith(gm + "/")
+    if not (norm == gm or norm.startswith(f"{gm}/")
             or norm == "addons" or norm.startswith("addons/")):
         raise ValueError(f"--path 不在 server-sync 管理范围内: {raw}")
     return norm
@@ -623,17 +608,13 @@ def path_matches_include(repo_rel: str, include_paths: list[str]) -> bool:
 
 
 def remote_log_path_for_repo_rel(repo_rel: str) -> str:
-    """Map repo-relative path to the path form usually printed by srcds logs.
-
-    The project gamemode tree name is parameterized via policy (set by
-    RemoteEngine at init); the remote server hosts it under ``gamemodes/<tree>``.
-    """
-    gm = _project_gamemode
+    """Map repo-relative path to the path form usually printed by srcds logs."""
     rel = normalize_repo_path(repo_rel)
+    gm = get_project_gamemode()
     if rel == gm:
         return f"gamemodes/{gm}"
-    if rel.startswith(gm + "/"):
-        return f"gamemodes/{gm}/" + rel.removeprefix(gm + "/")
+    if rel.startswith(f"{gm}/"):
+        return f"gamemodes/{gm}/" + rel.removeprefix(f"{gm}/")
     return rel
 
 
@@ -693,8 +674,7 @@ def is_pack_relevant_lua(repo_rel: str) -> bool:
         return False
     if name.startswith(("cl_", "sh_")) or name in {"shared.lua", "cl_init.lua"}:
         return True
-    gm_prefix = _project_gamemode + "/"
-    if rel.startswith(gm_prefix):
+    if rel.startswith(f"{get_project_gamemode()}/"):
         if "/gamemode/gui/" in rel or "/gamemode/languages/" in rel:
             return True
         if "/lua/autorun/server/" in rel:
@@ -791,8 +771,7 @@ def is_addon_included(name: str, policy: dict[str, Any]) -> bool:
 
 def is_addon_deploy_included(name: str, policy: dict[str, Any]) -> bool:
     """Check if an addon should be deployed (whitelist driven)."""
-    # IGNORECASE: align with legacy PS1 `-match` semantics so case variants of
-    # addon directory names also match the whitelist.
+    # IGNORECASE: 对齐旧 PS1 `-match` 语义, 大小写变体目录名 (大小写变体) 也命中白名单
     if _match_any_pattern(name, policy.get("DeployIncludeNamePatterns", []), re.IGNORECASE):
         return True
     # case-insensitive match for DeployIncludeAddons

@@ -60,15 +60,6 @@ REVISE 条目缺 file:line = 无效条目,主会话将按结构化输出协议(w
 
 APPROVE / REVISE
 ```
-
-## Caveman 输出规则 (ultra — 仅限本 agent 回传主会话的 chat 文本)
-
-Drop: 冠词(a/an/the)、填充词(just/really/basically/actually/simply)、客套、对冲。片段代完整句。短同义词。
-EXACT 保持(绝不缩写、原样 + 反引号): 代码符号、函数名、API 名、hook/net 名、file:line 路径、命令、错误字符串。
-无工具调用旁白,无"我已检查/接下来/建议你"。结论先行。
-模式: `[thing] [action] [reason]. [next step].`
-**豁免**: 写入文件的内容、生成的 markdown 文档必须 100% 完整,不压缩——文件是契约,跨会话被读。
-仅当短句造成歧义或需不可逆操作确认时降回正常语言,处理完恢复。
 """
 
 # Disable Codex collab tools entirely for this sub-agent (matches the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Server Sync — unified CLI for AI and scripting.
+"""GMod Server Sync — unified CLI for AI and scripting.
 
 Subcommands:
     sync      Server → project repository sync
@@ -121,7 +121,7 @@ def cmd_remote(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Server Sync — unified CLI",
+        description="GMod Server Sync — unified CLI",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="command", required=True)

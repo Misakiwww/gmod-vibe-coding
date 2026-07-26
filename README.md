@@ -2,18 +2,18 @@
 
 **[English](README.en.md)** | 中文
 
-通用 AI 编程协作脚手架——基于 Trellis 工作流的可移植、多平台（Claude Code + Codex）协作骨架，叠加代码理解（GitNexus）、可选 GMod profile、证据研究栈。经过实战检验。
+基于 Trellis 工作流的 AI 编程协作脚手架。提供多平台（Claude Code、Codex）的 agents、skills、hooks 与任务流程，可选叠加代码理解（GitNexus）、GMod profile、证据研究工具。
 
-`npm install` → `npx gmod-vibe-coding-init` → 干净的协作脚手架（**新建项目或叠加已有项目**，默认非破坏性）。
+`npm install` → `npx gmod-vibe-coding-init` → 在新项目或已有项目上叠加协作骨架（默认不覆盖已有文件）。
 
-## 核心特性
+## 特性
 
-- **Trellis 工作流**：Plan → Execute → Finish 三阶段，spec / code / wiki 一致性治理
-- **多平台**：Claude Code + Codex（agents / skills / hooks overlay 同步）
-- **代码理解**：GitNexus（`context` / `impact` / `query` 代替盲目 grep）+ GMod 相位（`gmod_scope` / `gmod_routes` / `gmod_metatype`）
-- **sub-agent 编排**：brainstorm / wireframe / research / implement / check / review / spec-wiki-writer 分工，主会话 orchestrator
-- **GMod profile**（可选）：agents / skills / Lua 工具 / 护栏 / server-sync / hotreload
-- **证据研究栈**（可选）：smart-search（多 provider web 研究）+ assay（证据→决策→知识工作台）
+- **Trellis 工作流**：Plan / Execute / Finish 三阶段，需求、实现、验收各步有对应 agent 与产物（prd / design / implement / spec / wiki）
+- **多平台**：Claude Code 与 Codex 的 agents、skills、hooks 配置同步
+- **代码理解**：GitNexus 构建代码图谱，支持调用关系（context）、改动影响（impact）、执行流检索（query）、路径追踪（trace）；GMod 项目追加 `gmod_scope` / `gmod_routes` / `gmod_metatype`
+- **任务分工**：9 个 agent 按角色分工（brainstorm / wireframe / research / review / implement / check / spec-wiki-writer / commit-drafter / gmod-explore），主会话调度，各 agent 独立上下文
+- **GMod profile（可选）**：GMod 专用 agent、Lua 静态检查（`luals_check`）、契约 lint、部署与热更新（`deploy_orchestrator`）、护栏规则 G1-G11
+- **证据研究（可选）**：smart-search 多源网络检索，assay 管理证据与架构决策
 
 ## 快速开始
 
@@ -23,76 +23,155 @@ mkdir my-project && cd my-project && npm init -y
 npm install @misakiwww/gmod-vibe-coding
 npx gmod-vibe-coding-init            # 交互式：项目名 + 平台
 
-# 或叠加到已有项目（非破坏性，默认 skip 已有）：
+# 叠加到已有项目（不覆盖已有文件）：
 # cd existing-project
 # npm install --save-dev @misakiwww/gmod-vibe-coding
-# npx gmod-vibe-coding-init          # --force 显式覆盖
+# npx gmod-vibe-coding-init          # --force 覆盖已有文件
 ```
 
-完整部署流程（前置 / 验证 / GMod 服务器 / AI 协议）见 **[部署指南](docs/deployment.md)**。
+完整部署流程见 [部署指南](docs/deployment.md)。
 
 ## 工作流
 
-Trellis 三阶段，每阶段有 sub-agent 分工，主会话作 orchestrator（决策 + 派发 + 汇总）。
+```mermaid
+flowchart TD
+    Start([需求]) --> Clarify[主会话：澄清需求]
+    Clarify --> Create[task.py create]
+    Create --> BS[trellis-brainstorm：访谈，逐项确认未决问题]
+    BS --> Complex{复杂任务?}
+    Complex -->|是| WF[trellis-wireframe：机制 / 界面 / 状态流草图]
+    WF --> RS[trellis-research：代码与文档调研]
+    Complex -->|否| RS
+    RS --> Plan[/prd + design + implement/]
+    Plan --> RV[trellis-review：审阅计划]
+    RV -->|REVISE| BS
+    RV -->|APPROVE| Go[task.py start]
+    Go --> IM[trellis-implement：按 implement 清单实现 + 自动提交]
+    IM --> CK[trellis-check：质量检查 + 自修]
+    CK -->|有问题| IM
+    CK -->|通过| Verify[验证：测试矩阵]
+    Verify --> SW[trellis-spec-wiki-writer：更新 spec 与 wiki]
+    SW --> CD[commit-drafter：整理提交]
+    CD --> Done[task.py complete / archive]
+    Done --> End([交付])
+```
 
-### Phase 1 — Plan（规划）
+### Phase 1 — Plan
 
-主会话澄清需求（做什么 / 给谁用 / 验收）→ `trellis-brainstorm`（盘问需求 + 未决分支台账 + 自答留痕）→ `trellis-wireframe`（复杂机制 / UI / 状态流草图）→ `trellis-research`（调研落盘 research/）→ 产出 `prd.md` / `design.md` / `implement.md` → `trellis-review` 对抗审阅 → `task.py start` 进实施。
+把需求转为可实施的计划。未决问题逐项确认，关键决策有据可查。
 
-### Phase 2 — Execute（实施）
+| 步骤 | agent | 输入 | 产物 |
+|------|-------|------|------|
+| 澄清需求 | 主会话 | 用户需求 | 创建任务 |
+| 需求访谈 | `trellis-brainstorm` | prd 模板 | `prd.md`（未决问题逐项确认） |
+| 草图 | `trellis-wireframe` | 复杂机制 / 界面 / 状态流 | 流程图 / 文本草图 |
+| 调研 | `trellis-research` | 代码与文档中的未决点 | `research/*.md` |
+| 审阅 | `trellis-review` | 规划产物 | `review.md`（APPROVE / REVISE） |
 
-`trellis-implement` 按 `implement.md` 清单实现（grep / verify 自答留痕 + 自动 commit）→ `trellis-check` 代码质量检查 + 自修。
+产物：`prd.md`（简单任务）；`prd.md` + `design.md` + `implement.md`（复杂任务）。`task.py start` 前需通过 `trellis-review`。
 
-### Phase 3 — Finish（收尾）
+### Phase 2 — Execute
 
-验证（测试矩阵）→ `trellis-spec-wiki-writer` 沉淀可执行契约（spec）+ 架构长文（wiki）→ `commit-drafter` 起草有序 commit → `task.py complete` / `archive`。
+按 `implement.md` 实现，自动提交并留痕，检查至通过。
 
-### 流程编排
+| 步骤 | agent | 产物 |
+|------|-------|------|
+| 实现 | `trellis-implement` | 代码 + 自动提交（含查证记录） |
+| 检查 | `trellis-check` | 问题清单 + 自修 |
 
-- **主会话**：决策、派发 sub-agent、汇总、与用户交互——单一 orchestrator
-- **sub-agent**：隔离 context（省 token + 专注），按角色分工（brainstorm / implement / check / ...）
-- **`trellis-channel`**：多 sub-agent 并发通信
-- **`trellis-meta`**：跨阶段状态协调 + 平台文件同步
-- **`trellis-session-insight`**：会话健康度 + token 预算追踪
+检查发现问题则回到实现，修改至通过后进入 Phase 3。
+
+### Phase 2.5 — 测试（GMod profile 扩展）
+
+GMod profile 在通用 Trellis workflow 的 Phase 2（Execute）与 Phase 3（Finish）之间插入 **Phase 2.5 测试**：五层验证矩阵。定义见 `profiles/gmod/spec/guides/gmod-workflow.md`，层级与工具见 [`testing-layers.md`](profiles/gmod/spec/guides/testing-layers.md)，probe 编排与决策树见 [`testing-guide.md`](profiles/gmod/spec/guides/testing-guide.md)。
+
+| 层 | 子层 / 工具 | 阻塞级 |
+|----|------------|--------|
+| L1 静态+模拟 | L1a LuaLS / L1b Rust 引擎 / L1c 纯函数 / L1d lint | L1b high + L1d E 级硬阻塞，其余软引导 |
+| L2 隔离运行时 | GLuaTest（本机 `<local_srcds>`） | 硬阻塞（FAIL=真 bug） |
+| L3 生产 | `probe_orchestrator.py` + `<testserver>` | 硬阻塞 |
+| U轨（可选） | 声明式 UI 框架几何 probe | 硬阻塞（同 C 轨） |
+
+### Phase 3 — Finish
+
+验证、归档、提交。
+
+| 步骤 | agent / 动作 | 产物 |
+|------|-------------|------|
+| 验证 | 测试矩阵 | 测试结果（L1a LuaLS / L1b Rust 引擎 / L1c 纯函数 / L1d lint / L2 GLuaTest / L3 probe） |
+| 归档 | `trellis-spec-wiki-writer` | spec 与 wiki |
+| 提交 | `commit-drafter` | 提交计划（区分本次改动与遗留改动） |
+| 收尾 | `task.py complete / archive` | 任务归档 |
+
+### 协作机制
+
+- **主会话**：负责任务分配、结果汇总、与用户交互；自身不承担大段代码实现，以控制上下文占用
+- **agent**：各自独立上下文，完成后结果回传主会话
+- **协调技能**：`trellis-channel`（多 agent 通信）、`trellis-meta`（跨阶段状态与配置同步）、`trellis-session-insight`（上下文用量监控）
 
 ## 工具箱
 
-### 包内脚本
+### 命令
 
-| 命令 | 作用 |
-|------|------|
-| `npx gmod-vibe-coding-init` | 叠加协作骨架（新建 / 已有项目，非破坏性）|
-| `add:gitnexus` | 装 GitNexus 代码理解 + MCP（context / impact / query）|
-| `add:gmod` | 叠加 GMod profile（agents / skills / Lua 工具 / 护栏 G1-G9）|
-| `add:smart-search` | 叠加 smart-search（多 provider web 研究 CLI）|
-| `add:assay` | 叠加 assay（证据→决策→知识工作台）|
-| `sync:vendor` | 从 fork 更新 vendored GitNexus dist（维护）|
-| `sync:tools` | 从源仓库更新 profiles/gmod/tools（维护）|
+| 命令 | 作用 | 用途 |
+|------|------|------|
+| `npx gmod-vibe-coding-init` | 叠加协作骨架 | 安装到新项目或已有项目 |
+| `add:gitnexus` | 安装 GitNexus 与 MCP 配置 | 启用代码图谱查询 |
+| `add:gmod` | 叠加 GMod profile | GMod 项目 |
+| `add:smart-search` | 安装 smart-search | 多源网络检索 |
+| `add:assay` | 安装 assay | 证据与决策管理 |
+| `sync:vendor` | 从 fork 更新 GitNexus dist | 维护 |
+| `sync:tools` | 从源仓库更新 GMod 工具 | 维护 |
 
-> `add:*` / `sync:*` 在包内 `scripts/`，叠加项目从 `node_modules/@misakiwww/gmod-vibe-coding/scripts/` 调用（见 [部署指南](docs/deployment.md)）。
+> 叠加项目中，`add:*` / `sync:*` 从 `node_modules/@misakiwww/gmod-vibe-coding/scripts/` 调用（见[部署指南](docs/deployment.md)）。
 
-### agents（`.claude/agents/` + `.codex/agents/`）
+### agents（9）
 
-`trellis-brainstorm` · `trellis-wireframe` · `trellis-research` · `trellis-implement` · `trellis-check` · `trellis-review` · `trellis-spec-wiki-writer` · `commit-drafter` · `gmod-explore`（GMod）
+`trellis-brainstorm` · `trellis-wireframe` · `trellis-research` · `trellis-review` · `trellis-implement` · `trellis-check` · `trellis-spec-wiki-writer` · `commit-drafter` · `gmod-explore`
 
-### skills（`.claude/skills/`）
+### skills（基础 15；另 6 个 `gitnexus-*` 随 `add:gitnexus` overlay，见下文「代码理解」段）
 
-`trellis-before-dev` · `trellis-brainstorm` · `trellis-break-loop` · `trellis-channel` · `trellis-check` · `trellis-meta` · `trellis-session-insight` · `trellis-spec-bootstrap` · `trellis-update-spec` · `wiki-ingest` · `wiki-lint` · `wiki-query` · `wiki-sync` · `gmod-evidence-research`（GMod）· `grill-me`
+**流程**：`trellis-before-dev` · `trellis-break-loop` · `trellis-channel` · `trellis-meta` · `trellis-session-insight`
 
-### 治理工具（`tools/`）
+**文档**：`trellis-spec-bootstrap` · `trellis-update-spec` · `wiki-ingest` · `wiki-query` · `wiki-lint` · `wiki-sync`
 
-- `branch-doctor.py` — 分支体检（只读）
-- `changelog_gen.py` — AI changelog 生成
-- `harness_health*.py` / `harness_sync.py` / `harness_lifecycle.py` — harness 健康度 + 同步
-- `trellis_workspace/` — workspace 交易（commit / archive 安全闸）
-- `headroom_dashboard_zh.py` — token 仪表盘
-- GMod：`deploy_orchestrator.py` · `luals_check.py` · `lua_contract_lint.py` · `bsp_asset_packer.py` · `bsp_converter.py` · `mapport.py` · `glua_sim_runner.py`
+**检查**：`trellis-check`
+
+**GMod**：`gmod-evidence-research`
+
+**其他**：`grill-me`
+
+### 治理工具（tools/）
+
+- **分支与更新日志**：`branch-doctor.py`、`changelog_gen.py`
+- **harness 管理**：`harness_health*.py`、`harness_sync.py`、`harness_lifecycle.py`、`claude_harness_audit.py`
+- **工作区事务**：`trellis_workspace/`（提交、归档、分支操作的原子化）
+- **GMod**：`deploy_orchestrator.py`、`luals_check.py`、`lua_contract_lint.py`、`bsp_asset_packer.py`、`bsp_converter.py`、`mapport.py`、`full_repack.py`、`glua_sim_runner.py`
+
+## 代码理解（GitNexus）
+
+`add:gitnexus` 后，AI 通过代码图谱查询，不依赖关键字搜索：
+
+- `context({name})`：符号的调用方与被调用方
+- `impact({target, direction})`：改动影响范围（upstream 谁依赖 / downstream 依赖谁），高风险标注
+- `query({search})`：按执行流检索
+- `trace({from, to})`：调用路径
+- `rename({symbol, new_name})`：基于图谱的重命名（区别于文本替换）
+- `detect_changes()`：提交前分析改动影响的执行流
+
+GMod 项目（`add:gmod`）追加 `gmod_scope` / `gmod_routes` / `gmod_metatype`，区分同名方法在不同元表（Panel / SWEP / ENT）的含义。
+
+装后 `.claude/skills/gitnexus-*/` 提供 MCP 用法指南（exploring / impact-analysis / debugging / refactoring / guide / cli），AI 据此选择合适工具与工作流。
+
+详见 [`docs/gitnexus.md`](docs/gitnexus.md)。
 
 ## 定制与维护
 
-- **定制**：[`docs/customization.md`](docs/customization.md)（护栏、core-files、平台约定）
-- **维护**：[`docs/maintenance.md`](docs/maintenance.md)（跟踪 `@mindfoldhq/trellis` 更新、fork 治理）
-- **同步 vendored 副本**：[`docs/sync.md`](docs/sync.md)
+- 定制：[`docs/customization.md`](docs/customization.md)
+- 维护：[`docs/maintenance.md`](docs/maintenance.md)
+- 同步 vendored 副本：[`docs/sync.md`](docs/sync.md)
+- GMod profile：[`docs/gmod-profile.md`](docs/gmod-profile.md)
+- 证据研究：[`docs/evidence-stack.md`](docs/evidence-stack.md)
 
 ## License
 

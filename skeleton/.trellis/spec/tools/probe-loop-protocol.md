@@ -235,7 +235,7 @@ PROBE: FAIL client: verdict=FAIL summary=2 nodes, 1 anomalies layers=[root:ok] a
 
 ### Good Case（典型闭环）
 
-**场景**：Blueprint UI panel 尺寸为 0（ZERO anomaly），AI 修复后 PASS。
+**场景**：声明式 UI 框架 panel 尺寸为 0（ZERO anomaly），AI 修复后 PASS。
 
 **流程**：
 1. **Round 1**：
@@ -372,7 +372,7 @@ PROBE: FAIL client: verdict=FAIL summary=2 nodes, 1 anomalies layers=[root:ok] a
 ### 错误示例
 
 1. **客户端 print 桥接**（第一轮采纳、第二轮推翻）：
-   - 错误：在 `validate_ui.lua` 客户端区 `print("BLUEPRINT_PROBE: Validate.SerializeReport(rep))"`，试图让 anomaly 进 markers。
+   - 错误：在 `validate_ui.lua` 客户端区 `print("UI_PROBE: Validate.SerializeReport(rep))"`，试图让 anomaly 进 markers。
    - 纠正：客户端 print 永不进 markers（probe_orchestrator:565 只读服务端 console）。改用已存在的 ReportResult net 通路（sv_probe_client.lua:53 `PROBE: FAIL <SerializeReport>`）。
 
 2. **E0 与 E1-E4 不区分**：

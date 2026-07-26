@@ -347,7 +347,7 @@ def suggest_rename(b: Branch) -> str:
         return f"release/{name}"
     if "main" in low and name != "main":
         return f"backup/{name}"
-    if low in {"jgdaddons", "map-tool-update"}:
+    if low in {"release-snapshot", "map-tool-update"}:
         return f"release/{name}"
     if b.prefix == "misc":
         return f"chore/{name.split('/', 1)[1]}"

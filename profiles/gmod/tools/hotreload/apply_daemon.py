@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""热更新 — apply 守护(在 prod 本地运行)。
+"""GMod 热更新 — apply 守护(在 prod 本地运行)。
 
 职责(详见 .trellis/tasks/06-14-prod-hotreload-mapchange/design.md §4):
     轮询 data/hotreload/ready.txt(srcds 挂起时写)。出现即:
@@ -13,9 +13,14 @@
 
 用法(prod 上常驻,systemd / screen 均可):
     python3 apply_daemon.py \
-        --root /data/<server>/garrysmod \
-        --shadow /data/<server>/_hotreload_shadow \
-        --backup-root /data/<server>/_hotreload_backup
+        --root /data/<your_server>/servers/gmod/garrysmod \
+        --shadow /data/<your_server>/_hotreload_shadow \
+        --backup-root /data/<your_server>/_hotreload_backup \
+        --gamemode-subpath gamemodes/<your_gamemode>
+
+--gamemode-subpath 对应 server-sync policy.yaml 的 RemoteGamemode 键(默认
+"gamemodes/my-gamemode" 仅为向后兼容保留;新部署应显式传入项目的
+gamemode 目录名)。
 """
 
 from __future__ import annotations
@@ -35,16 +40,14 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Subpaths mirror policy.yaml RemoteAddons / RemoteGamemode.
-# ADDONS_SUBPATH is fixed ("addons"). The gamemode subpath is parameterized:
-# stage.py writes it into the manifest (gamemode_subpath), and the daemon reads
-# it at handle time; MANIFEST_DEFAULT_GAMEMODE_SUBPATH is the fallback when the
-# manifest omits it (e.g. older manifest written by a prior stage version).
+# 与 policy.yaml RemoteAddons / RemoteGamemode 一致
 ADDONS_SUBPATH = "addons"
-MANIFEST_DEFAULT_GAMEMODE_SUBPATH = "gamemode"
 LUA_BIN_SUBPATH = "lua/bin"
 FLAG_SUBDIR = "data/hotreload"
 MANIFEST_REL = "data/hotreload/manifest.json"
+# 默认 gamemode 子路径(向后兼容);项目应通过 --gamemode-subpath 显式传入,
+# 对应 server-sync policy.yaml 的 RemoteGamemode 键(如 "gamemodes/<your_gamemode>")。
+_DEFAULT_GAMEMODE_SUBPATH = "gamemodes/my-gamemode"
 
 
 def log(msg: str) -> None:
@@ -56,30 +59,22 @@ _DAEMON_OPERATOR: str | None = None
 
 
 def _get_operator() -> str:
-    """Read the operator identity from env (or .env), defaulting to 'Admin'.
+    """Read HOTRELOAD_OPERATOR from env (or .env), defaulting to 'Admin'.
 
-    Tool-name-driven env vars (checked in order): ``HOTRELOAD_OPERATOR``,
-    ``SERVERSYNC_OPERATOR``, then generic ``OPERATOR``. Mirrors
-    tools/server-sync/policy.py get_operator() but without the yaml dependency
-    (daemon runs on servers without pyyaml).
+    Mirrors tools/server-sync/policy.py get_operator() but without
+    the yaml dependency (daemon runs on servers without pyyaml).
     """
     global _DAEMON_OPERATOR
     if _DAEMON_OPERATOR is not None:
         return _DAEMON_OPERATOR
 
-    env_keys = ("HOTRELOAD_OPERATOR", "SERVERSYNC_OPERATOR", "OPERATOR")
-    value = ""
-    for key in env_keys:
-        value = os.environ.get(key, "")
-        if value:
-            break
+    value = os.environ.get("HOTRELOAD_OPERATOR")
     if not value:
         env_path = Path(__file__).resolve().parent.parent.parent / ".env"
         if env_path.is_file():
             for line in env_path.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
-                hit = next((k for k in env_keys if line.startswith(k + "=")), None)
-                if hit:
+                if line.startswith("HOTRELOAD_OPERATOR="):
                     raw = line.split("=", 1)[1].strip()
                     value = raw.strip("\"'")
                     break
@@ -189,22 +184,20 @@ def _prune_backups(backup_root: Path, keep: int) -> None:
 
 class ApplyDaemon:
     def __init__(self, root: Path, shadow: Path, backup_root: Path,
-                 poll: float, keep: int, log_dir: Path) -> None:
+                 poll: float, keep: int, log_dir: Path,
+                 gamemode_subpath: str = _DEFAULT_GAMEMODE_SUBPATH) -> None:
         self.root = root.resolve()
         self.shadow = shadow.resolve()
         self.backup_root = backup_root.resolve()
         self.poll = poll
         self.keep = keep
+        self.gamemode_subpath = gamemode_subpath.strip("/")
         self.run_logger = RunLogger(log_dir.resolve(), target=self.root.name)
 
         self.flag_dir = self.root / FLAG_SUBDIR
         self.f_pending = self.flag_dir / "pending.txt"
         self.f_ready = self.flag_dir / "ready.txt"
         self.f_done = self.flag_dir / "done.txt"
-
-        # Gamemode subpath is parameterized via the manifest written by stage.py
-        # (gamemode_subpath). Defaults to a generic value until a manifest is read.
-        self.gamemode_subpath = MANIFEST_DEFAULT_GAMEMODE_SUBPATH
 
         # 安全断言:shadow 不得等于/包含 live root
         if self.shadow == self.root or str(self.root).startswith(str(self.shadow) + "/"):
@@ -382,14 +375,10 @@ class ApplyDaemon:
         started = time.monotonic()
         next_download_check = 0.0
         download_successes = 0
-        # Map repo-relative pack paths (<project_gamemode>/foo.lua) to the remote
-        # gamemodes/<tree>/foo.lua form printed by srcds console logs.
-        gm_local = manifest.get("project_gamemode") or ""
-        gm_remote = self.gamemode_subpath
-        if gm_local:
-            expected = [p.replace(f"{gm_local}/", f"{gm_remote}/") for p in pack_files]
-        else:
-            expected = list(pack_files)
+        # pack_files 使用 repo-relative 路径(<ProjectGamemode>/...),
+        # 远程期望路径需前缀 gamemodes/(即 RemoteGamemode/<basename>)。
+        gm_name = self.gamemode_subpath.split("/")[-1]
+        expected = [p.replace(f"{gm_name}/", f"{self.gamemode_subpath}/") for p in pack_files]
         last_state = before_state
         last_download: dict = {"ok": False, "status": "unknown"}
         resource_registered = not require_resource
@@ -584,17 +573,12 @@ class ApplyDaemon:
             return ""
 
     def _handle(self) -> None:
-        manifest = self._manifest()
-        # Update the gamemode subpath from the manifest (written by stage.py)
-        # before enumerating subtrees so backup/merge hit the right tree.
-        gm_sub = manifest.get("gamemode_subpath")
-        if gm_sub:
-            self.gamemode_subpath = str(gm_sub).strip("/")
         subtrees = self._subtrees()
         if not subtrees:
             log("ready 已置但 shadow 为空 — 跳过(无可合并子树)。")
             self.run_logger.event("apply_skipped", reason="empty_shadow")
             return
+        manifest = self._manifest()
         pack_relevant_files = list(manifest.get("pack_relevant_files") or [])
         log(f"ready 检出 — 备份 live + 合并 shadow({len(subtrees)} 子树)…")
         self.run_logger.event(
@@ -621,12 +605,7 @@ class ApplyDaemon:
                 log(f"!! 还原也失败({re}) — 人工介入!备份在 {backup_dir}")
                 self.run_logger.event("restore_error", error=str(re), backup_dir=str(backup_dir))
             return  # 不写 done:srcds 将 HOLD_TIMEOUT 后换图(旧码)
-        # Gluapack gate is opt-in via manifest flag (gluapack.enabled, default false).
-        # When disabled, skip pack/CDN verification entirely and proceed to map change.
-        # Projects without the gluapack FastDL CDN pipeline leave it off; gamemodes
-        # that ship the gluapack plugin turn it on in policy.yaml.
-        gluapack_enabled = bool((manifest.get("gluapack") or {}).get("enabled"))
-        if pack_relevant_files and gluapack_enabled:
+        if pack_relevant_files:
             if self._is_pure_plugin():
                 log("检测到 gluapack_pure — 触发 repack + 等待 CDN 验证。")
                 result = self._wait_gluapack_pure(manifest, before_state=pack_before)
@@ -678,13 +657,23 @@ class ApplyDaemon:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="热更新 apply 守护(prod 本地)")
+    ap = argparse.ArgumentParser(description="GMod 热更新 apply 守护(prod 本地)")
     ap.add_argument("--root", required=True, help="live garrysmod 根目录")
     ap.add_argument("--shadow", required=True, help="影子暂存目录(stage 推入处)")
     ap.add_argument("--backup-root", required=True, help="应用前备份根目录")
     ap.add_argument("--poll", type=float, default=0.5, help="轮询间隔秒(默认 0.5)")
     ap.add_argument("--keep", type=int, default=2, help="保留备份份数(默认 2;每份含 tfa 武器包 tar.gz ~7.5G,10 份撑爆磁盘)")
     ap.add_argument("--log-dir", type=str, help="运行日志目录(默认: 脚本旁 logs/)")
+    ap.add_argument(
+        "--gamemode-subpath",
+        type=str,
+        default=_DEFAULT_GAMEMODE_SUBPATH,
+        help=(
+            "gamemode 在 live garrysmod 下的子路径(对应 server-sync policy.yaml 的 "
+            "RemoteGamemode,如 'gamemodes/<your_gamemode>')。默认 "
+            f"'{_DEFAULT_GAMEMODE_SUBPATH}' 仅为向后兼容。"
+        ),
+    )
     args = ap.parse_args()
 
     daemon = ApplyDaemon(
@@ -694,6 +683,7 @@ def main() -> None:
         poll=args.poll,
         keep=args.keep,
         log_dir=Path(args.log_dir) if args.log_dir else Path(__file__).resolve().parent.parent / "logs",
+        gamemode_subpath=args.gamemode_subpath,
     )
     try:
         daemon.run()

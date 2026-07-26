@@ -129,7 +129,7 @@ def load_update_contract(path: Path | str) -> UpdateContract:
 
 
 PLATFORM_STATES = frozenset({"primary", "fallback", "compatibility", "retired"})
-PLATFORM_NAMES = frozenset({"claude", "codex", "zcode"})
+PLATFORM_NAMES = frozenset({"claude", "codex"})
 
 
 @dataclass(frozen=True)
@@ -172,7 +172,7 @@ def load_platform_lifecycle(path: Path | str) -> PlatformLifecycle:
     ):
         raise IntegrationError("platform lifecycle fallbacks must be an array of known platforms")
     if not isinstance(raw_platforms, dict) or set(raw_platforms) != PLATFORM_NAMES:
-        raise IntegrationError("platform lifecycle requires exact claude/codex/zcode entries")
+        raise IntegrationError("platform lifecycle requires exact claude/codex entries")
     entries: dict[str, PlatformLifecycleEntry] = {}
     fields = {"state", "sync", "health_required", "launch_allowed"}
     for name, raw in raw_platforms.items():

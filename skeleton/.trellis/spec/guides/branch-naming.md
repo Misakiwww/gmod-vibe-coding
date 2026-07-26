@@ -12,7 +12,7 @@
 
 观察当前 15 个远程分支后总结的问题：
 
-- **零规范**：同样是"功能"，有的叫 `feat/admin-zone-tool`，有的叫 `addon/new-weapons-0`，有的叫 `jgdaddons`（裸名），有的叫 `5.820-00hebing`（版本号+拼音）。
+- **零规范**：同样是"功能"，有的叫 `feat/admin-zone-tool`，有的叫 `addon/new-weapons-0`，有的叫 `myaddons`（裸名），有的叫 `5.820-00hebing`（版本号+拼音）。
 - **用途无法从名字判断**：`misc/00_00 / 00_01 / 00_02` 完全是数字编号，看不出做什么。
 - **Claude Code 自动生成的分支前缀混入 main 工作流**：`claude/check-branch-status-co15N` 这类是 AI 会话开新工作树时自动起的，没有语义。
 - **8 个 ahead=0 的"僵尸功能分支"**：创建后从未推进。
@@ -28,7 +28,7 @@
 | 前缀 | 触发条件(满足才开) |
 |---|---|
 | `feat/<name>` | 已有 Trellis 任务(prd.md 至少进入 planning)或明确的功能需求清单 |
-| `addon/<name>` | 独立 addon 包开发(addons/[jgd]*/),已有任务或明确 addon 范围 |
+| `addon/<name>` | 独立 addon 包开发(addons/<your_addon>*/),已有任务或明确 addon 范围 |
 | `fix/<name>` | 有 bug 任务或确定的热修需求(非"顺手修修") |
 | `map/<name>` | 地图/Source 资源改动 |
 | `chore/<name>` | CI/依赖/文档批量小修(无功能改动) |
@@ -73,7 +73,7 @@
 - `<name>` 段：小写英文 + 连字符，禁止拼音/中文/版本号混排。例：`feat/admin-zone-tool` ✓ / `5.820-00hebing` ✗
 - `<timestamp>` 段（仅 `autopull/`）：`YYYYMMDD-HHMM` 或 `YYYY-MM-DD-HHMM` 任一格式
 - `<version>` 段（仅 `release/`）：语义化版本号 `X.Y` 或 `X.Y.Z`
-- **裸名分支**（无前缀，如 `jgdaddons` / `server-main`）一律视为违规，建议重命名归入对应前缀大类
+- **裸名分支**（无前缀，如 `myaddons` / `server-main`）一律视为违规，建议重命名归入对应前缀大类
 
 ---
 
@@ -122,9 +122,9 @@
 git push origin --delete feat/admin-zone-tool
 
 # ===== 🟡 建议重命名（需通知协作者） =====
-# [安全] jgdaddons — ahead 3, 3 周无活动；建议归入 release/ 大类
-git push origin :jgdaddons && git push origin <commit-sha>:refs/heads/release/jgdaddons
-# 协作者操作：git fetch + git branch -m jgdaddons release/jgdaddons + git push -u origin release/jgdaddons
+# [安全] myaddons — ahead 3, 3 周无活动；建议归入 release/ 大类
+git push origin :myaddons && git push origin <commit-sha>:refs/heads/release/myaddons
+# 协作者操作：git fetch + git branch -m myaddons release/myaddons + git push -u origin release/myaddons
 ```
 
 ---

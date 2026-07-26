@@ -205,13 +205,13 @@ def test_platform_launch_contracts_degrade_without_shell_authority_or_executable
     executable = Path(sys.executable).resolve()
     try:
         projection = platform_capability_projection()
-        assert projection["platforms"]["zcode"]["hooks"] == []
+        assert projection["platforms"]["shell"]["hooks"] == []
         assert projection["platforms"]["codex"]["shell_pre_hook"] is False
         assert projection["platforms"]["claude"]["bash_matcher"] is False
 
         launcher = WorkspaceLauncher(db, _Daemon(), guarded_git_dir=tmp_path / "guard")
-        missing = launcher.prepare("zcode", repo_root=fixture.root,
-                                   executable=tmp_path / "missing-zcode.exe")
+        missing = launcher.prepare("codex", repo_root=fixture.root,
+                                   executable=tmp_path / "missing-codex.exe")
         assert missing.mode == "observe-only" and missing.ticket is None and missing.environment == {}
         degraded = WorkspaceLauncher(db, _Daemon(writable=False), guarded_git_dir=tmp_path / "guard")
         unavailable = degraded.prepare("codex", repo_root=fixture.root, executable=executable)

@@ -9,7 +9,7 @@
 
 | 平台 | context 上限 | 手动 `/compact` 阈值 |
 |---|---|---|
-| GLM-5.2（ZCode / headroom） | 1M | **300K token**（statusline→UserPromptSubmit 桥接读真实 ctx，task 07-23-deploy-fast-path Step 8b） |
+| GLM-5.2 | 1M | **300K token**（statusline→UserPromptSubmit 桥接读真实 ctx，task 07-23-deploy-fast-path Step 8b） |
 | Cursor composer | 200K | **100K** |
 
 - **Cache Read ∝ 峰值²**：前缀越长，每轮重读成本平方级增长。400K 触发较 1M 满载省 **~42%**（实证）。
@@ -35,7 +35,7 @@ D = 该工作产生的上下文量    K = 后续还要多少轮    C = sub agent
 
 ### 4. dispatch_brief 提炼纪律
 
-主会话派发 `trellis-implement` / `trellis-check`（ZCode：`jb-trellis-implement` / `jb-trellis-check`）**之前**，先写 `{task_dir}/dispatch_brief.md`（≤2K）：
+主会话派发 `trellis-implement` / `trellis-check` **之前**，先写 `{task_dir}/dispatch_brief.md`（≤2K）：
 
 ```
 # dispatch_brief: <PR 名 / 主题>

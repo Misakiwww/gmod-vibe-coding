@@ -6,7 +6,7 @@ and ``tools/hotreload/stage.py``. ``apply_daemon.py`` runs on the server
 itself (no SSH engine) and is intentionally not a consumer.
 
 Two-phase logging, both keyed off the same remote directory
-``<Staging_parent>/_serversync_logs/``:
+``<Staging_parent>/_sync_logs/``:
 
 * ``log_remote``    — SSH-append one structured line to the remote daily log.
 * ``pull_remote_logs`` — rsync (scp fallback) the remote dir back to
@@ -54,8 +54,8 @@ def _git_branch() -> str:
 def remote_log_dir(engine: Any) -> str | None:
     """Derive the remote log directory from the engine's target config.
 
-    Convention: ``<Staging_parent>/_serversync_logs/``
-    (e.g. ``/data/testserver/_serversync_logs/``)
+    Convention: ``<Staging_parent>/_sync_logs/``
+    (e.g. ``/data/testserver/_sync_logs/``)
 
     注意:远端是 Linux,路径必须用正斜杠。Windows 的 pathlib 会拼出反斜杠,
     导致 rsync/scp 到远端找不到目录,故强制转 POSIX。
@@ -64,7 +64,7 @@ def remote_log_dir(engine: Any) -> str | None:
         staging = engine.tgt.get("Staging") or engine.tgt.get("HotreloadShadow")
         if not staging:
             return None
-        return str(Path(staging).parent / "_serversync_logs").replace("\\", "/")
+        return str(Path(staging).parent / "_sync_logs").replace("\\", "/")
     except (AttributeError, KeyError):
         return None
 
@@ -108,7 +108,7 @@ def log_remote(engine: Any, operation: str, detail: str = "", summary: str | Non
 
 
 def pull_remote_logs(engine: Any, server_name: str) -> None:
-    """Rsync (or SCP fallback) remote ``_serversync_logs/`` → local.
+    """Rsync (or SCP fallback) remote ``_sync_logs/`` → local.
 
     Local path: ``tools/logs/remote/<server>/``
     """

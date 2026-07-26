@@ -123,7 +123,7 @@ def _extract_yaml_list(yaml_text, key):
 
 def _skill_dir_names():
     n = set()
-    for root in (REPO_ROOT/".agents"/"skills", REPO_ROOT/".zcode"/"skills", REPO_ROOT/".claude"/"skills", REPO_ROOT/".cursor"/"skills"):
+    for root in (REPO_ROOT/".agents"/"skills", REPO_ROOT/".claude"/"skills", REPO_ROOT/".cursor"/"skills"):
         if root.is_dir():
             n |= {x.name for x in root.iterdir() if x.is_dir() and (x/"SKILL.md").is_file()}
     return n
@@ -272,7 +272,7 @@ def _load_baseline(policy):
 
 def _overlay_inventory():
     result = {}
-    for platform in ("claude", "zcode"):
+    for platform in ("claude",):
         path = REPO_ROOT / ".harness" / "overlays" / platform / "manifest.json"
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -291,7 +291,6 @@ def _skill_inventory():
         "shared": REPO_ROOT / ".harness" / "shared" / "skills",
         "agents": REPO_ROOT / ".agents" / "skills",
         "claude": REPO_ROOT / ".claude" / "skills",
-        "zcode": REPO_ROOT / ".zcode" / "skills",
         "cursor": REPO_ROOT / ".cursor" / "skills",
     }
     return {

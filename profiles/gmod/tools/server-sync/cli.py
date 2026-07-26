@@ -1,4 +1,4 @@
-"""Interactive CLI menu for the server-sync tools.
+"""Interactive CLI menu for GMod server-sync tools.
 
 Orchestrates sync, deploy, remote, and git operations.
 Run directly for an interactive menu:
@@ -86,7 +86,7 @@ def _header():
     _clear()
     print()
     print("  ===============================================")
-    print("   服务端 ↔ 项目仓库 同步工具")
+    print("   GMod 服务端 ↔ 项目仓库 同步工具")
     print("  ===============================================")
     print("  本菜单仅操作 test 目标; 正式服 (prod) 请走: python server-sync.py remote --target prod --apply")
     print()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""热更新 — stage 入口(在操作机运行)。
+"""GMod 热更新 — stage 入口(在操作机运行)。
 
 职责(详见 .trellis/tasks/06-14-prod-hotreload-mapchange/design.md §5):
     复用 server-sync 的白名单 staging 构建 + tar-over-ssh,把 prod 白名单文件
@@ -58,7 +58,7 @@ if sys.platform.startswith("win"):
 
 # 影子内布局须镜像 live(daemon 据此 rsync shadow→live):
 #   staging/addons         → shadow/addons
-#   staging/<project_gamemode>  → shadow/<RemoteGamemode>  (= gamemodes/<tree>)
+#   staging/<ProjectGamemode>  → shadow/<RemoteGamemode>  (= gamemodes/<your_gamemode>)
 FLAG_REL = "data/hotreload"
 MANIFEST_REL = "data/hotreload/manifest.json"
 
@@ -85,18 +85,18 @@ def _upload_text(alias: str, text: str, remote_file: str, ssh_config: str | None
     subprocess.run([*ssh_base_args(alias, ssh_config), cmd], input=text, text=True, check=True)
 
 
-def _stage_group(rel: str, gm_rel: str, addons_rel: str, gm_name: str) -> str:
+def _stage_group(rel: str, gamemode_rel: str, addons_rel: str) -> str:
     """Derive the addon/group name for a staged file (diff grouping)."""
     rel = rel.replace("\\", "/").strip("/")
-    if rel.startswith(gm_rel + "/"):
-        return f"({gm_name})"
+    if rel.startswith(gamemode_rel + "/"):
+        return f"({gamemode_rel.split('/')[-1]})"
     if rel.startswith(addons_rel + "/"):
         return rel[len(addons_rel) + 1:].split("/")[0] or addons_rel
     return rel.split("/")[0] or rel
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="热更新 stage(推到影子暂存 + 置 pending)")
+    ap = argparse.ArgumentParser(description="GMod 热更新 stage(推到影子暂存 + 置 pending)")
     ap.add_argument("--target", choices=["test", "prod"], help="部署目标(默认 policy.DefaultRemoteTarget)")
     ap.add_argument("--policy", type=str, help="自定义 policy 路径")
     ap.add_argument("--yes", action="store_true", help="prod 跳过交互式二次确认")
@@ -160,9 +160,8 @@ def main() -> None:
         if shadow == root or root.startswith(shadow + "/"):
             raise SystemExit(f"HotreloadShadow({shadow})与 live root({root})冲突,中止。")
 
-        gm_rel = policy["RemoteGamemode"].strip("/")        # gamemodes/<tree>
+        gamemode_rel = policy["RemoteGamemode"].strip("/")     # gamemodes/<your_gamemode>
         addons_rel = policy["RemoteAddons"].strip("/")    # addons
-        gm_name = engine.project_gamemode                  # repo-local tree name
 
         print(f"== 热更新 stage  [target={target}] ==")
         print(f"  影子暂存: {shadow}")
@@ -192,7 +191,7 @@ def main() -> None:
         pack_relevant_files = list(engine._last_pack_relevant_files)
         _emit("progress", phase="stage", files=len(staged_files),
               diff={"total": len(staged_files),
-                    "addons": [{"name": _stage_group(f, gm_rel, addons_rel, gm_name), "count": 1}
+                    "addons": [{"name": _stage_group(f, gamemode_rel, addons_rel), "count": 1}
                                for f in staged_files],
                     "files": [{"path": f, "change": "modified"} for f in staged_files]})
         logger.event(
@@ -210,15 +209,9 @@ def main() -> None:
             "target": target,
             "paths": engine.include_paths,
             "staged_files": staged_files,
-            # Gamemode identity for the apply daemon: local tree name (repo_rel prefix)
-            # and remote subpath (gamemodes/<tree>) so the daemon can enumerate/merge
-            # the correct live tree without holding policy.yaml.
-            "project_gamemode": gm_name,
-            "gamemode_subpath": gm_rel,
             "contains_pack_relevant_lua": bool(pack_relevant_files),
             "pack_relevant_files": pack_relevant_files,
             "gluapack": {
-                "enabled": bool((policy.get("Gluapack") or {}).get("enabled")),
                 "required_for_client_lua": bool(gluapack_config(policy).get("RequiredForClientLua", True)),
                 "pack_dir": gluapack_config(policy).get("PackDir"),
                 "console_log": gluapack_config(policy).get("ConsoleLog"),
@@ -239,10 +232,10 @@ def main() -> None:
                 language="json",
             )
 
-        # 2) 按子树上传到影子(重映射 <project_gamemode> → gamemodes/<tree>)
+        # 2) 按子树上传到影子(重映射 <ProjectGamemode> → gamemodes/<your_gamemode>)
         print("[3] tar over ssh 上传到影子暂存(全量替换)...")
         _upload_subtree(engine.alias, local_stage / "addons", f"{shadow}/{addons_rel}", engine.ssh_config)
-        _upload_subtree(engine.alias, local_stage / gm_name, f"{shadow}/{gm_rel}", engine.ssh_config)
+        _upload_subtree(engine.alias, local_stage / policy['ProjectGamemode'], f"{shadow}/{gamemode_rel}", engine.ssh_config)
         _upload_subtree(engine.alias, local_stage / "lua" / "bin", f"{shadow}/lua/bin", engine.ssh_config)
         _upload_text(
             engine.alias,

@@ -80,9 +80,11 @@ RemoteJailbreak     → RemoteGamemode
 "jailbreak-main"    → policy['ProjectGamemode']   (best-effort; context-sensitive)
 ```
 
-Context-sensitive residuals (e.g. `JB_SUBPATH = "gamemodes/jailbreak-main"`,
-`jailbreak-main` inside f-strings) are caught by the post-sync grep and need
-manual fix.
+Context-sensitive residuals (e.g. `_DEFAULT_GAMEMODE_SUBPATH = "gamemodes/jailbreak-main"`
+default in `apply_daemon.py`, `jailbreak-main` inside f-strings) are caught by the post-sync
+grep and need manual fix. `apply_daemon.py` already parameterizes the gamemode subpath via
+`--gamemode-subpath` CLI arg (default kept for backward compat); the `_DEFAULT_GAMEMODE_SUBPATH`
+default is the only remaining literal and is intentional.
 
 ### Excludes
 

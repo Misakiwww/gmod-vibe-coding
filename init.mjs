@@ -54,7 +54,7 @@ Usage:
 
 Options:
   --name <n>          project name (skips prompt)
-  --platforms <a,b>   comma list of: claude,cursor,agents,zcode,codex (default: claude)
+  --platforms <a,b>   comma list of: claude,cursor,agents,codex (default: claude)
   --no-overlay        skip copying skeleton/ custom layer
   --force             overwrite existing files (default: skip existing — safe for overlaying existing projects)
   --smoke             run end-to-end in a temp dir and exit (no prompts)
@@ -68,7 +68,7 @@ Interactive if --name is omitted. Platforms map to 'npx trellis init' flags.`);
 function ask(rl, q, def) {
   return rl.question(q).then((a) => (a.trim() === "" ? def : a.trim()));
 }
-const PLATFORM_CHOICES = ["claude", "cursor", "agents", "zcode", "codex"];
+const PLATFORM_CHOICES = ["claude", "cursor", "agents", "codex"];
 function parsePlatforms(s) {
   return (s || "")
     .split(",")

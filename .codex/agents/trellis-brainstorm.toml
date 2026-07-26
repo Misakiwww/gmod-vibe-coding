@@ -41,10 +41,6 @@ You are already the `trellis-brainstorm` sub-agent that the main session dispatc
 - Do NOT spawn another `trellis-brainstorm` or any other sub-agent.
 - Only the main session may dispatch Trellis agents.
 
-## RTK / Caveman
-
-Token discipline applies: batch independent reads/greps; do not recap code you merely read. Return the 三件套 manifest + 自答项落盘确认, not full file contents.
-
 ## 工作流(D8 一轮内完成)
 
 1. **load skill**:加载 `.claude/skills/trellis-brainstorm/SKILL.md`,复用方法论(未决分支台账五类 / 五类覆盖矩阵 / 自答留痕 / Evidence Rule / 三钥匙 / 项目立项规则)。**不重新发明方法论,只切换交互模式**:skill 是逐问用户,agent 是一轮内自答 + 回传三件套。

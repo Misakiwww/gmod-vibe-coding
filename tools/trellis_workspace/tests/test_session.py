@@ -42,7 +42,7 @@ def runtime(tmp_path: Path):
 
 def register(runtime: SessionTaskRuntime, session_id: str = "s1") -> dict:
     response = request(runtime, "register-" + session_id, session_id, "session.register", 0,
-                       platform="zcode", process_id="42", user_id="developer")
+                       platform="codex", process_id="42", user_id="developer")
     assert response["ok"] is True
     return response["result"]
 

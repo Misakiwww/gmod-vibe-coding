@@ -3,6 +3,24 @@
   "source_commit": "{{init.commit}}",
   "update_owner": "trellis-update-transaction",
   "_comment": "Local fork registry. Populated by trellis-update-transaction / workspace integration as the project diverges from upstream templates. Empty entries on fresh install.",
-  "entries": [],
-  "registry_sha256": ""
+  "entries": [
+    {
+      "path": ".trellis/workflow.md",
+      "upstream_source": "trellis",
+      "upstream_version": "0.6.9",
+      "baseline_hash": "4a56817231bc3e71534b2b21ffaefa41a9dc07a5d2348460fb97554199c57895",
+      "local_hash": "97d1eab339ed9fec3740419d077dcd7119233febb69a70134ed871cda77a3f24",
+      "intent": "intentional-divergence",
+      "owner": "st7-arch-completeness",
+      "allowed_divergence": true,
+      "platform_mirrors": [],
+      "verify_commands": [
+        "grep -riv zcode .trellis/workflow.md"
+      ],
+      "rollback": "git revert the ZCode-removal workflow.md fork to restore upstream platform list",
+      "last_update_task": null,
+      "last_update_receipt": null
+    }
+  ],
+  "registry_sha256": "06512775e1dbd4cc6f4141d1dad0dbbf34a66ef40fd24cecd1faf6ba9c0c10ea"
 }

@@ -133,7 +133,6 @@ _SUBAGENT_CONFIG_DIRS: tuple[str, ...] = (
     ".pi",        # Pi Agent
     ".trae",      # Trae IDE
     ".omp",       # Oh My Pi
-    ".zcode",     # ZCode
     ".grok",      # Grok Build
     ".kimi-code", # Kimi Code
 )

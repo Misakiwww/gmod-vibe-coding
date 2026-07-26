@@ -71,7 +71,6 @@ class DeployEngine:
     def __init__(self, policy: dict[str, Any], paths: Paths):
         self.policy = policy
         self.paths = paths
-        self.project_gamemode = policy["ProjectGamemode"]
 
     def run(self, apply: bool = False, force: bool = False, on_progress=None) -> dict[str, Any]:
         """Run deploy. Returns result dict with plan and hotfixes.
@@ -173,8 +172,7 @@ class DeployEngine:
         paths = self.paths
         p = self.policy
 
-        # project gamemode tree
-        gm = self.project_gamemode
+        # <ProjectGamemode>
         srv_root = paths.server_jb
         proj_root = paths.project_jb
         for sf in _get_files_recursive(srv_root):
@@ -185,12 +183,12 @@ class DeployEngine:
             rel = _rel(srv_root, sf)
             dst = proj_root / rel
             if not dst.exists():
-                hotfixes.append({"where": gm, "rel": rel, "why": "服务端独有, 项目缺失"})
+                hotfixes.append({"where": self.policy['ProjectGamemode'], "rel": rel, "why": "服务端独有, 项目缺失"})
                 continue
             sh = get_normalized_hash(str(sf))
             dh = get_normalized_hash(str(dst))
             if sh and dh and sh != dh:
-                hotfixes.append({"where": gm, "rel": rel, "why": "服务端版本较新"})
+                hotfixes.append({"where": self.policy['ProjectGamemode'], "rel": rel, "why": "服务端版本较新"})
 
         # addons
         srv_dir = paths.server_addons
@@ -241,8 +239,7 @@ class DeployEngine:
         paths = self.paths
         p = self.policy
 
-        # project gamemode tree
-        gm = self.project_gamemode
+        # <ProjectGamemode>
         proj_root = paths.project_jb
         srv_root = paths.server_jb
         for pf in _get_files_recursive(proj_root):
@@ -253,12 +250,12 @@ class DeployEngine:
                 continue
             dst = srv_root / rel
             if not dst.exists():
-                plan.append({"where": gm, "rel": rel, "src": str(pf), "dst": str(dst), "action": "ADD"})
+                plan.append({"where": self.policy['ProjectGamemode'], "rel": rel, "src": str(pf), "dst": str(dst), "action": "ADD"})
             else:
                 ph = get_normalized_hash(str(pf))
                 sh = get_normalized_hash(str(dst))
                 if ph and sh and ph != sh:
-                    plan.append({"where": gm, "rel": rel, "src": str(pf), "dst": str(dst), "action": "UPDATE"})
+                    plan.append({"where": self.policy['ProjectGamemode'], "rel": rel, "src": str(pf), "dst": str(dst), "action": "UPDATE"})
 
         # addons
         proj_dir = paths.project_addons

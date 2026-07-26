@@ -2,7 +2,7 @@
 
 ## 1. Scope / Trigger
 
-- Applies whenever ZCode, Codex, Claude Code, or a shell runs inside the shared repository workspace.
+- Applies whenever Codex, Claude Code, or a shell runs inside the shared repository workspace.
 - Core modules produce policy, launch evidence, hook plans, and recovery state. Platform files and repository hooks are wired only by the integration task.
 
 ## 2. Signatures
@@ -42,7 +42,7 @@
 ## 5. Good / Base / Bad Cases
 
 - Good: launcher registers the exact Task binding, activates a one-shot ticket, routes mutation through the coordinator, and watcher suppresses only the matching live consumed envelope.
-- Base: ZCode has no hooks or a platform executable is unavailable; the projection remains observe-only and relies on detection/recovery rather than claiming prevention.
+- Base: a platform executable is unavailable or the host has no hooks; the projection remains observe-only and relies on detection/recovery rather than claiming prevention.
 - Bad: checking `used=False` and later writing `used=True`, trusting an old expectation without revalidation, or committing watcher state before the lease/queue freeze callback.
 
 ## 6. Tests Required

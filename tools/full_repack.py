@@ -14,13 +14,13 @@ try:
 except ImportError:
     _HAS_SRCTOOLS = False
 
-# Default paths for direct invocation as a script (kept for backward
-# compatibility).  When called via the mapport CLI, paths come from the
-# config file or CLI flags instead.
-V20_BSP = r"E:\SteamLibrary\steamapps\common\GarrysMod\garrysmod\maps\jb_scp_zaza_cs_v20.bsp"
-OUTPUT  = r"E:\SteamLibrary\steamapps\common\GarrysMod\garrysmod\maps\jb_scp_zaza_cs.bsp"
-CSGO_VPK_PATH = r"D:\SteamLibrary\steamapps\common\csgo legacy\csgo\pak01_dir.vpk"
-CSS_VPK_PATH  = r"E:\SteamLibrary\steamapps\common\Counter-Strike Source\cstrike\cstrike_pak_dir.vpk"
+# Default paths for direct invocation as a script. Replace these with your own
+# project's BSP/VPK paths before running, or call via the mapport CLI (paths come
+# from the mapport config file / CLI flags). Shown as EXAMPLE placeholders only.
+V20_BSP = r"<your_garrysmod>/garrysmod/maps/<your_map>_v20.bsp"
+OUTPUT  = r"<your_garrysmod>/garrysmod/maps/<your_map>.bsp"
+CSGO_VPK_PATH = r"<your_steam>/csgo legacy/csgo/pak01_dir.vpk"
+CSS_VPK_PATH  = r"<your_steam>/Counter-Strike Source/cstrike/cstrike_pak_dir.vpk"
 
 HEADER_SIZE = 1036
 LUMP_COUNT = 64

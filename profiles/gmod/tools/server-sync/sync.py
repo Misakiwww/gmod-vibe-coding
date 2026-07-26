@@ -89,7 +89,6 @@ class SyncEngine:
     def __init__(self, policy: dict[str, Any], paths: Paths):
         self.policy = policy
         self.paths = paths
-        self.project_gamemode = policy["ProjectGamemode"]
 
     def run(
         self,
@@ -164,7 +163,7 @@ class SyncEngine:
             },
         }
 
-        # --- project gamemode tree ---
+        # --- <ProjectGamemode> ---
         self._analyze_jb(result)
 
         # --- addons ---
@@ -177,7 +176,6 @@ class SyncEngine:
 
     def _analyze_jb(self, result: dict[str, Any]) -> None:
         paths = self.paths
-        gm = self.project_gamemode
         srv_root = paths.server_jb
         proj_root = paths.project_jb
 
@@ -186,12 +184,12 @@ class SyncEngine:
                 continue
             rel = _rel(srv_root, sf)
             if is_file_excluded(rel, self.policy):
-                result["will_skip"].append({"reason": "ExtExclude", "path": f"{gm}/{rel}"})
+                result["will_skip"].append({"reason": "ExtExclude", "path": f"{self.policy['ProjectGamemode']}/{rel}"})
                 continue
             dst = proj_root / rel
             if not dst.exists():
                 result["will_sync"].append({
-                    "kind": "gm", "addon": f"({gm})", "rel": rel,
+                    "kind": "jb", "addon": f"({self.policy['ProjectGamemode']})", "rel": rel,
                     "src": str(sf), "dst": str(dst), "action": "ADD",
                 })
                 result["stats"]["sync_add"] += 1
@@ -200,12 +198,12 @@ class SyncEngine:
                 dh = get_normalized_hash(str(dst))
                 if sh and dh and sh != dh:
                     result["will_sync"].append({
-                        "kind": "gm", "addon": f"({gm})", "rel": rel,
+                        "kind": "jb", "addon": f"({self.policy['ProjectGamemode']})", "rel": rel,
                         "src": str(sf), "dst": str(dst), "action": "UPDATE",
                     })
                     result["stats"]["sync_update"] += 1
 
-        # project-only gamemode files
+        # project-only jb files
         for pf in _get_files_recursive(proj_root):
             if not pf.is_file():
                 continue
@@ -216,7 +214,7 @@ class SyncEngine:
             if not srv_file.exists():
                 hint = get_suspicious_hint(rel, self.policy)
                 result["project_only"].append({
-                    "kind": "gm", "addon": f"({gm})", "rel": rel, "hint": hint,
+                    "kind": "jb", "addon": f"({self.policy['ProjectGamemode']})", "rel": rel, "hint": hint,
                 })
 
     def _analyze_addons(self, result: dict[str, Any]) -> None:

@@ -29,7 +29,7 @@ there:
 python tools/harness_sync.py    # mirrors to .claude/.agents/.codex
 ```
 
-`.codex` overlay specifics are handled within `harness_sync.py` (the `.zcode` overlay + dedicated sync tool were removed; dist targets Claude Code + Codex).
+`.codex` overlay specifics are handled within `harness_sync.py` (the legacy jailbreak-specific overlay + dedicated sync tool were removed; dist targets Claude Code + Codex).
 
 ## Health checks
 

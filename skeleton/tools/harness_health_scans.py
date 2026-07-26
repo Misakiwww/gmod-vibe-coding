@@ -62,7 +62,7 @@ def _lifecycle_required_surfaces(policy):
     lifecycle = _load_lifecycle_for_scan()
     if lifecycle is None:
         return list(policy["skill_budget"]["required_surfaces"])
-    platform_surface = {"claude": "claude", "codex": "agents", "zcode": "zcode"}
+    platform_surface = {"claude": "claude", "codex": "agents"}
     configured = list(policy["skill_budget"]["required_surfaces"])
     return [
         surface for surface in configured
@@ -76,17 +76,6 @@ def scan_platform_lifecycle():
     domain = "platform_lifecycle"
     lifecycle = _load_lifecycle_for_scan(allow_fixture=False)
     findings = []
-    update_contract = load_update_contract(REPO_ROOT / ".harness" / "shared" / "update-contract.json")
-    if ".zcode" not in update_contract.preserved_legacy_roots:
-        findings.append(Finding(
-            domain, "platform-lifecycle-legacy-root", "DRIFT", "ZCode legacy root is not preserved",
-            [".harness/shared/update-contract.json"], "category-gated",
-        ))
-    else:
-        findings.append(Finding(
-            domain, "platform-lifecycle-legacy-root", "OK", ".zcode preserved",
-            [".harness/shared/update-contract.json"], "suppress",
-        ))
     findings.append(Finding(
         domain, "platform-lifecycle-schema", "OK", "canonical lifecycle validated",
         [".harness/shared/platform-lifecycle.json"], "suppress",
@@ -129,7 +118,7 @@ def scan_platform_lifecycle():
             # preservation/verification routes; live fan-out references are a
             # governance finding rather than an automatic edit.
             hits = []
-            for root in (REPO_ROOT / ".harness", REPO_ROOT / ".claude", REPO_ROOT / ".codex", REPO_ROOT / ".zcode"):
+            for root in (REPO_ROOT / ".harness", REPO_ROOT / ".claude", REPO_ROOT / ".codex"):
                 if not root.exists():
                     continue
                 for path in root.rglob("*"):
@@ -294,31 +283,14 @@ def scan_files():
 
 
 def scan_agents_skills():
-    findings, domain = [], "spec_wiring"
-    zd, cd = REPO_ROOT / ".zcode" / "cli" / "agents", REPO_ROOT / ".claude" / "agents"
-    zm, cm = {}, {}
-    if zd.is_dir():
-        for pth in zd.glob("jb-*.md"):
-            lg = pth.stem[3:] if pth.stem.startswith("jb-") else pth.stem
-            zm[lg] = pth
-    if cd.is_dir():
-        for pth in cd.glob("*.md"): cm[pth.stem] = pth
-    declared_claude = _manifest_agent_keys("claude")
-    declared_zcode = _manifest_agent_keys("zcode")
-    for lg in sorted(set(zm) | set(cm)):
-        zp, cp = zm.get(lg), cm.get(lg)
-        if zp and cp and not filecmp.cmp(zp, cp, shallow=False):
-            paths = [zp.relative_to(REPO_ROOT).as_posix(), cp.relative_to(REPO_ROOT).as_posix()]
-            declared = lg in declared_claude and lg in declared_zcode
-            findings.append(Finding(
-                domain,
-                "cross-platform-agent-drift",
-                "OK" if declared else "DRIFT",
-                f"{lg} declared divergence" if declared else lg,
-                paths,
-                "suppress" if declared else "accept-and-update",
-            ))
-    return findings
+    """Cross-platform agent mirror drift.
+
+    Previously compared ``.zcode/cli/agents`` against ``.claude/agents``. With
+    the ZCode platform removed from the dist harness there is no second mirror
+    to compare, so this scan is a no-op. Retained as an empty stub so
+    ``scan_spec_wiring`` and external callers continue to import cleanly.
+    """
+    return []
 
 
 def _manifest_agent_keys(platform):
@@ -495,52 +467,26 @@ def scan_hook_wiring():
     return findings
 
 def scan_zcode_pull_protocol():
-    findings, domain = [], "spec_wiring"
-    lifecycle = _load_semantic_lifecycle()
-    if lifecycle is not None and lifecycle.platforms["zcode"].state in {"compatibility", "retired"}:
-        contract = REPO_ROOT / ".harness" / "shared" / "update-contract.json"
-        text = _read_text(contract)
-        if '".zcode"' not in text:
-            findings.append(Finding(
-                domain, "zcode-legacy-preservation", "DRIFT", "update contract omits .zcode",
-                [".harness/shared/update-contract.json"], "category-gated",
-            ))
-        else:
-            findings.append(Finding(
-                domain, "zcode-legacy-preservation", "OK", "explicit legacy preservation route",
-                [".harness/shared/update-contract.json", "tools/harness_sync.py"], "suppress",
-            ))
-        return findings
-    sk = REPO_ROOT / ".zcode" / "skills" / "trellis-start" / "SKILL.md"
-    if not sk.is_file():
-        findings.append(Finding(domain, "zcode-pull-step5", "DRIFT", "missing", [".zcode/skills/trellis-start/SKILL.md"], "category-gated"))
-    else:
-        t = _read_text(sk)
-        if "Step 5" not in t or "task.py current" not in t:
-            findings.append(Finding(domain, "zcode-pull-step5", "DRIFT", "step5", [sk.relative_to(REPO_ROOT).as_posix()], "category-gated"))
-    sd, gd = REPO_ROOT / ".zcode" / "cli" / "agents", Path.home() / ".zcode" / "agents"
-    if sd.is_dir():
-        for src in sd.glob("jb-*.md"):
-            dst = gd / src.name
-            if not dst.is_file():
-                findings.append(Finding(domain, "zcode-global-sync", "DRIFT", src.name, [src.relative_to(REPO_ROOT).as_posix()], "category-gated"))
-            elif not filecmp.cmp(src, dst, shallow=False):
-                findings.append(Finding(domain, "zcode-global-sync", "DRIFT", src.name, [src.relative_to(REPO_ROOT).as_posix()], "accept-and-update"))
-    return findings
+    """Deprecated no-op: ZCode platform was removed from the dist harness.
+
+    Retained as an empty stub so legacy call sites and any external scripts
+    that import it by name continue to import cleanly. Returns no findings.
+    """
+    return []
 
 def scan_unmanaged():
     return [Finding("spec_wiring", "C4-unmanaged", "INFO", "stage2", [], "suppress")]
 
 def scan_spec_wiring():
     out = []
-    for fn in (scan_agents_skills, scan_hook_wiring, scan_zcode_pull_protocol, scan_unmanaged):
+    for fn in (scan_agents_skills, scan_hook_wiring, scan_unmanaged):
         out.extend(fn())
     return out
 
 def scan_references():
     findings, domain = [], "references"
     sk = _skill_dir_names()
-    for ap in list((REPO_ROOT / ".zcode" / "cli" / "agents").glob("jb-*.md")) + list((REPO_ROOT / ".claude" / "agents").glob("*.md")):
+    for ap in list((REPO_ROOT / ".claude" / "agents").glob("*.md")):
         if re.search(r"wiki-query", _read_text(ap), re.I) and "wiki-query" not in sk:
             if not (REPO_ROOT / ".cursor" / "skills" / "wiki-query").is_dir():
                 findings.append(Finding(domain, "ref-wiki-query", "DRIFT", "wiki", [ap.relative_to(REPO_ROOT).as_posix()], "category-gated"))
@@ -590,7 +536,7 @@ def scan_trellis_update():
         sev = "OK" if summary == "identical" else "DRIFT"
         findings.append(Finding(domain, "N1-dotnew-diff", sev, summary[:500], [rel_new, rel_orig], "accept-and-update"))
     backup_dirs = []
-    for root in (REPO_ROOT / ".codex", REPO_ROOT / ".claude", REPO_ROOT / ".cursor", REPO_ROOT / ".opencode", REPO_ROOT / ".zcode"):
+    for root in (REPO_ROOT / ".codex", REPO_ROOT / ".claude", REPO_ROOT / ".cursor", REPO_ROOT / ".opencode"):
         if not root.is_dir():
             continue
         for child in root.iterdir():
@@ -620,8 +566,6 @@ def scan_knowledge_sync():
         code = [x for x in ch if x.startswith(("src/", "lib/", "tools/", "scripts/"))]
         if code:
             findings.append(Finding(domain, "N2-spec-gap-hint", "INFO", "diff", code, "accept-and-update"))
-    if not (REPO_ROOT / ".zcode" / "skills" / "wiki-sync" / "SKILL.md").is_file():
-        findings.append(Finding(domain, "N2-wiki-sync-skill", "DRIFT", "wiki-sync", [".zcode/skills/wiki-sync/SKILL.md"], "category-gated"))
     return findings
 
 def scan_wiki_coverage():
@@ -656,7 +600,6 @@ def scan_wiki_coverage():
 def scan_tool_unification():
     findings, domain = [], "tool_unification"
     roots = [
-        REPO_ROOT / ".zcode",
         REPO_ROOT / ".claude",
         REPO_ROOT / ".cursor",
         REPO_ROOT / ".opencode",
@@ -819,7 +762,7 @@ def scan_skill_budget():
     inventory = {surface: _skill_dirs(root) for surface, root in roots.items()}
     findings, domain = [], "skill_budget"
     required_surfaces = _lifecycle_required_surfaces(policy)
-    for surface in ("agents", "claude", "zcode"):
+    for surface in ("agents", "claude"):
         for name, directory in sorted(inventory.get(surface, {}).items()):
             skill_path = directory / "SKILL.md"
             error = _skill_identity_error(skill_path, name)
@@ -894,7 +837,7 @@ def scan_skill_budget():
                     [(live_dir / "SKILL.md").relative_to(REPO_ROOT).as_posix()], "suppress"
                 ))
                 continue
-            divergent = surface in {"claude", "zcode"} and name in _manifest_skill_keys(surface)
+            divergent = surface == "claude" and name in _manifest_skill_keys(surface)
             adapter = live_dir / "SKILL.md"
             adapter_name = _parse_frontmatter_name(adapter)
             adapter_size = adapter.stat().st_size if adapter.is_file() else 0

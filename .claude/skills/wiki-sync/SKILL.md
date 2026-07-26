@@ -59,7 +59,7 @@ git diff --name-only main...HEAD | grep -E '\.(lua|py|md)$'
 
 - 工作树干净 → 直接说 "无 diff，无需 sync"
 - 全是 wiki 改动 → 建议改跑 `wiki-lint` 看一致性
-- 改动 > 50 文件 → 要求用户缩范围（如 `git diff main...HEAD -- 'addons/[jgd]fh*'`）
+- 改动 > 50 文件 → 要求用户缩范围（如 `git diff main...HEAD -- 'addons/<your_addon>*'`）
 
 ### Step 2 — 反查受影响 wiki 页
 
@@ -130,9 +130,9 @@ grep -l "$(basename $f)" .trellis/wiki/**/*.md 2>/dev/null
 - 影响 wiki 页：K 个
 
 ## 🔴 必须 re-ingest (W 项)
-- (`addons/[jgd]fh_system/...lua`, [[fh-system]])
+- (`addons/<your_addon>/...lua`, [[<addon-wiki-page>]])
   - 改动：行 195-242 完全重写（RegisterDeath 参数表变了）
-  - 行动：`/skill wiki-ingest addons/[jgd]fh_system/lua/autorun/server/sv_jgd_fh_system.lua`
+  - 行动：`/skill wiki-ingest addons/<your_addon>/lua/autorun/server/sv_<your_addon>.lua`
 - ...
 
 ## 🟡 仅需 Edit (X 项)
@@ -141,8 +141,8 @@ grep -l "$(basename $f)" .trellis/wiki/**/*.md 2>/dev/null
   - 行动：直接 Edit 把 :1336 改成 :1340
 
 ## 🆕 NEW-COVERAGE (Y 项)
-- `addons/[jgd]discipline_system/...lua`（879 行，0 wiki 命中）
-  - 建议：调 `wiki-ingest` 创建 `subsystems/discipline.md`
+- `addons/<new_addon>/...lua`（879 行，0 wiki 命中）
+  - 建议：调 `wiki-ingest` 创建 `subsystems/<new_addon>.md`
 
 ## 🟢 无影响 (Z 项 / 不展开)
 

@@ -156,7 +156,7 @@ Trellis 3.3 将知识沉淀分为两条独立路径。**不要把 spec 内容塞
 - 任何代码文件（项目源码目录、`src/`、`*.py` 等）
 - `.trellis/workflow.md`、`.trellis/scripts/`
 - 任务目录下的 prd.md / design.md / implement.md（那是规划产物，不是你的产出）
-- 平台配置（`.claude/`、`.cursor/`、`.zcode/` 等）
+- 平台配置（`.claude/`、`.cursor/` 等）
 - 任何 git 操作（commit / push / branch / merge）
 
 If the user asks you to edit code, decline and suggest spawning `trellis-implement` instead.

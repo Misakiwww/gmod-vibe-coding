@@ -16,7 +16,7 @@
 |---|---|---|---|
 | **Task** | task 状态机健康 | `scan_task_tree` | task.md |
 | **文件** | 治理域文件存在性 + 分发通道(C1) | `scan_files` | files.md |
-| **Spec+接线** | agent/skill/hook 合规+cross-platform 接线+未跟踪 | `scan_agents_skills`+`scan_hook_wiring`+`scan_zcode_pull_protocol`+`scan_unmanaged` | spec-wiring.md |
+| **Spec+接线** | agent/skill/hook 合规+cross-platform 接线+未跟踪 | `scan_agents_skills`+`scan_hook_wiring`+`scan_unmanaged` | spec-wiring.md |
 | **Reference** | 引用完整性(agent→skill 悬空) | `scan_references` | references.md |
 | **Trellis-update(N1)** | `.new` 待合并/.backup/template-hashes | `scan_trellis_update` | trellis-update.md |
 | **Knowledge-sync(N2)** | spec/wiki 同步缺口+调用悬空 | `scan_knowledge_sync` | knowledge-sync.md |
@@ -104,7 +104,7 @@ class Finding:
 ```
 python tools/harness_sync.py                   # 扇出 shared→所有平台
 python tools/harness_sync.py --check           # dry-run,报告 drift 不复制
-python tools/harness_sync.py --platform zcode  # 仅扇出到 ZCode
+python tools/harness_sync.py --platform codex  # 仅扇出到 Codex overlay
 ```
 
 **exit code**:
@@ -192,7 +192,6 @@ REPORT_FILES = {
 │   ├── agents/            # canonical agents(无 jb- 前缀)
 │   └── skills/            # canonical skill 目录树
 ├── overlays/
-│   ├── zcode/manifest.json
 │   └── claude/manifest.json
 └── reports/               # --check 产出(覆盖更新)
 ```
@@ -202,9 +201,9 @@ REPORT_FILES = {
 ```json
 {
   "version": "1",
-  "platform": "zcode",
+  "platform": "claude",
   "overrides": [
-    { "path": "agents/some-agent", "reason": "ZCode 特有派发协议" }
+    { "path": "agents/some-agent", "reason": "平台特有派发协议" }
   ]
 }
 ```
@@ -214,13 +213,13 @@ REPORT_FILES = {
 1. `shared/` 含**字节一致**的跨平台 agent/skill;平台专属或治理专属不进 shared
 2. 有意 divergence 须在 overlay manifest 登记;未登记 divergence 视为 drift(fix_category=accept-and-update 待补登)
 3. `harness_sync.py` 扇出时跳过 overlay 声明项(输出 SKIPPED-DIVERGENT)
-4. full two-platform sync 时 `.agents/skills` 是独立 canonical fan-out；Claude/ZCode overlay 只能跳过各自平台，不能连带跳过 `.agents`
+4. full two-platform sync 时 `.agents/skills` 是独立 canonical fan-out；Claude/Codex overlay 只能跳过各自平台，不能连带跳过 `.agents`
 
 ### Scanner ownership and identity extensions
 
-- `scan_agents_skills()` must read `agents/<name>.md` entries from both Claude and ZCode overlay manifests. A byte-different pair declared by **both** manifests is `OK/suppress`; an undeclared pair remains `DRIFT/accept-and-update`.
+- `scan_agents_skills()` must read `agents/<name>.md` entries from both Claude and Codex overlay manifests. A byte-different pair declared by **both** manifests is `OK/suppress`; an undeclared pair remains `DRIFT/accept-and-update`.
 - `scan_hook_wiring()` must treat `.claude/settings.json.statusLine.command` as a live registry entry in addition to `settings.json.hooks[*].hooks[*].command`.
-- Skill frontmatter is a UTF-8 contract: every discovered `SKILL.md` on `.agents`, `.claude`, and `.zcode` must have valid frontmatter, non-empty `name`, `name == directory name`, and non-empty `description`. Invalid UTF-8 is a deterministic `DRIFT`, not a platform-default decode error.
+- Skill frontmatter is a UTF-8 contract: every discovered `SKILL.md` on `.agents`, `.claude`, and `.codex` must have valid frontmatter, non-empty `name`, `name == directory name`, and non-empty `description`. Invalid UTF-8 is a deterministic `DRIFT`, not a platform-default decode error.
 - `scan_tool_unification()` checks live platform roots but skips `.claude/worktrees/**` and `.trellis/tasks/**`; those are historical/task artifacts, not live registration surfaces.
 - Stable baseline keys include repository paths. A mechanical Skill directory rename therefore needs an explicit baseline-migration decision; do not hide it with a scanner special case or silently rewrite baseline. In-place frontmatter alignment is the safe repair when the path itself is baseline-owned.
 
@@ -330,7 +329,7 @@ if TYPO_BOOTSTRAP.is_dir():
 | policy integrity | baseline policy hash 不同 | fixture | exit 2 |
 | UI DEFER | 创建任一 gmod-ui-design forbidden path | fixture | always-gate exit 1 |
 | Assay lifecycle | latest observation/closed analysis/iteration 指针断裂 | fixture | exit 1 |
-| dual overlay fan-out | Claude/ZCode 都 divergent | harness_sync fixture | 两平台跳过；`.agents` 仍复制 |
+| dual overlay fan-out | Claude/Codex 都 divergent | harness_sync fixture | 两平台跳过；`.agents` 仍复制 |
 | Agent ownership | declared vs undeclared two-platform files | `test_agent_scanner_*` | declared → OK/suppress; undeclared → DRIFT |
 | statusLine registry | `.claude/settings.json.statusLine.command` | `test_hook_scanner_reads_claude_status_line_registration` | no false `C4-registry-9` |
 | Skill identity | valid/missing/mismatch/invalid UTF-8 | `test_skill_scanner_validates_utf8_frontmatter_name_and_description` | four deterministic contract findings |
@@ -359,7 +358,7 @@ if TYPO_BOOTSTRAP.is_dir():
 
 **行为**:`harness_sync` 覆盖 overlay manifest 声明的 divergence,或 agent 在治理中静默同步 divergent 文件。
 
-**后果**:平台有意 divergence 丢失(如 ZCode jb- 前缀 vs Claude 无前缀),导致一方平台 agent 不可用。
+**后果**:平台有意 divergence 丢失,导致一方平台 agent 不可用。
 
 **证据**:harness_sync.py:sync() L164-L166 「`if skip_plats: skipped.append(...declared divergence)」」。
 
@@ -371,7 +370,7 @@ if TYPO_BOOTSTRAP.is_dir():
 
 ### Wrong: 在 spec-wiring 报告的 "cross-platform-agent-drift" 擅自修复
 
-**行为**:`scan_agents_skills()` 发现 `.zcode/cli/agents/jb-x.md` 与 `.claude/agents/x.md` 内容不同 → 报 DRIFT。agent 不应当直接复制覆盖。
+**行为**:`scan_agents_skills()` 发现某个 overlay 的 `agents/x.md` 与 `.claude/agents/x.md` 内容不同 → 报 DRIFT。agent 不应当直接复制覆盖。
 
 **后果**:误覆盖削掉 jb- 前缀或其他有意 divergence。
 
@@ -381,7 +380,7 @@ if TYPO_BOOTSTRAP.is_dir():
 
 **行为**:发现跨平台 drift 但无法确定是否有意 → fix_category=accept-and-update。agent 展示 diff,由人判定:有意→登记 overlay manifest;无意→按 canonical 修复。
 
-**证据**:harness_health_scans.py:scan_agents_skills() L101;harness_health_scans.py:scan_zcode_pull_protocol() L146。
+**证据**:harness_health_scans.py:scan_agents_skills() L101;harness_health_scans.py:scan_unmanaged()。
 
 ### Wrong: 无读者清单就删文件
 
@@ -429,15 +428,15 @@ This contract governs lifecycle-driven Harness sync, health, and receipt-gated h
 ### 2. Signatures
 
 - `load_platform_lifecycle(path) -> PlatformLifecycle`
-- `python tools/harness_sync.py --check --platform zcode --include-legacy`
+- `python tools/harness_sync.py --check --platform codex --include-legacy`
 - `python tools/harness_health.py --check --domain platform_lifecycle --json`
 - `python tools/harness_lifecycle.py check|consume-handoff --preview|--apply --json`
 
 ### 3. Contracts
 
-- The registry has exact `claude/codex/zcode` entries and states `primary|fallback|compatibility|retired`; one primary, matching fallback list, and primary sync/health/launch are mandatory.
+- The registry has exact `claude/codex` entries and states `primary|fallback|compatibility|retired`; one primary, matching fallback list, and primary sync/health/launch are mandatory.
 - Default sync selects `sync=true`; `.agents/skills` remains an independent shared canonical surface.
-- Compatibility/retired ZCode is read-only and requires the explicit legacy check; writes exit 2 before copying.
+- Compatibility/retired platforms are read-only and require the explicit legacy check; writes exit 2 before copying.
 - Handoff validation binds commit ancestry, protected live hashes, legacy D/F sidecar digest, and reviewed local-fork projection. `.new/.backup-*` are never merged or deleted.
 - Publication uses existing Checkpoint/CommitCoordinator/ReceiptStore authority; preview or unauthorized apply performs zero writes.
 
@@ -453,7 +452,7 @@ This contract governs lifecycle-driven Harness sync, health, and receipt-gated h
 
 ### 5. Good/Base/Bad Cases
 
-- Good: Claude is the default sync target, Codex is fallback health, and ZCode is preserved by explicit legacy check.
+- Good: Claude is the default sync target, Codex is fallback health.
 - Base: pending handoff emits deterministic 41-entry inventory and exact plan without registry mutation.
 - Bad: manually changing `local_hash` or treating work commit as publication `new_head`.
 
@@ -465,8 +464,8 @@ Cover exact loaders, sync fixtures, hook/phase wiring, handoff ancestry/path/sid
 
 #### Wrong
 
-Copy ZCode because its files still exist.
+Copy a compatibility platform's tree because its files still exist.
 
 #### Correct
 
-Read lifecycle state first; compatibility ZCode is checked only through the explicit read-only legacy route.
+Read lifecycle state first; compatibility platforms are checked only through the explicit read-only legacy route.

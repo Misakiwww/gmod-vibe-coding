@@ -146,7 +146,7 @@ VERDICT: REVISE
 
 ## 5. 验证三层（顺序固定）
 
-1. **机械层**：`tools/lua_contract_lint.py <改动文件>`（E 级零容忍）+ 纯 Lua 单测（`tests/`）+ 分级回归检查（Claude Code / ZCode 由 trellis-check 内嵌；其他平台(Cursor/OpenCode/Codex)派 regression-runner）
+1. **机械层**：`tools/lua_contract_lint.py <改动文件>`（E 级零容忍）+ 纯 Lua 单测（`tests/`）+ 分级回归检查（Claude Code 由 trellis-check 内嵌；其他平台(Cursor/OpenCode/Codex)派 regression-runner）
 2. **Agent 层**：独立 check agent（非实现者）拿 prd 验收标准逐条核对 diff + G4 对账
 3. **实测层**：方案阶段预写测试脚本——"步骤 X → 应观察到 Y，**且 srcds 控制台无新报错**"
    （本仓静默失败多：JBCommand 无 pcall、NoCommand 返回 true，客户端反馈失真）
@@ -163,15 +163,15 @@ VERDICT: REVISE
 |---|---|---|
 | `sonnet` | gmod-explore | 检索定位型；兑现 CLAUDE.md"模型为 sonnet"宣称 |
 | `sonnet` | trellis-research | 检索落盘型，产出受模板约束 |
-| glm-4.7 | trellis-wireframe | 机械画图（Mermaid+ASCII），Claude Code / ZCode 复杂任务先于 brainstorm 派发 |
-| `inherit` | trellis-brainstorm | 复杂任务隔离，判断密集；Claude Code / ZCode 简单任务主会话 inline 用 skill |
+| glm-4.7 | trellis-wireframe | 机械画图（Mermaid+ASCII），Claude Code 复杂任务先于 brainstorm 派发 |
+| `inherit` | trellis-brainstorm | 复杂任务隔离，判断密集；Claude Code 简单任务主会话 inline 用 skill |
 | `sonnet` | trellis-check | **试行**：机械核对已被脚本门禁接管（reconcile/lint/numstat）；项目契约 lint 门禁 + regression 不变量已内嵌；审查质量下滑则回滚 |
 | `inherit` | trellis-implement | 写码判断密集 |
 | `inherit` | trellis-review | G8 对抗审阅，判断最重 |
 | `inherit` | debug-investigator | 根因推理 |
 | `inherit` | feature-author | 设计+写码 |
 
-回滚：逐文件删（或改）`model:` 一行即恢复继承，独立于其他机制。`.cursor`/`.opencode` agents **不加** model 字段（语法未经官方核验；opencode 为 `provider/model-id` 格式，无法表达"经济档"语义）。**ZCode** 同理——`.zcode/cli/agents/jb-*.md` 不加 `model` frontmatter 字段（ZCode agent frontmatter 无此字段语义），模型档位以**本表为准**（派发时主会话据此选档，agent 不自声明）。
+回滚：逐文件删（或改）`model:` 一行即恢复继承，独立于其他机制。`.cursor`/`.opencode` agents **不加** model 字段（语法未经官方核验；opencode 为 `provider/model-id` 格式，无法表达"经济档"语义）。模型档位以**本表为准**（派发时主会话据此选档，agent 不自声明）。
 
 ## 会话级模型分工与 Phase 4 审计
 
@@ -252,7 +252,7 @@ VERDICT: REVISE
 ## 三层验证(§5，顺序固定，贴原始输出)
 1. 机械层:
    - lua_contract_lint.py: <命令 + 输出尾(E 级零容忍)>
-   - 纯 Lua 单测 / 分级回归检查（Claude Code / ZCode 由 check 内嵌；其他平台 regression-runner）: <输出>
+   - 纯 Lua 单测 / 分级回归检查（Claude Code 由 check 内嵌；其他平台 regression-runner）: <输出>
 2. Agent 层: 独立 check agent 逐条核对验收标准 + G4 → <结论 / 报告指针>
 3. 实测层: <步骤 X → 观察到 Y；srcds 控制台无新报错 的证据>
 

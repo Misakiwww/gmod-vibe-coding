@@ -9,7 +9,7 @@ Deploy direction: project → remote live
     1. Build local LF staging (whitelist-driven + policy filtering, case-mapping)
     2. List remote addons for case-mapping (case-insensitive match)
     3. tar czf staging | ssh "rm -rf STAGING && mkdir -p && tar xzf -"
-    4. ssh "rsync -rlcii STAGING/addons/ ROOT/addons/" (same for the project gamemode tree)
+    4. ssh "rsync -rlcii STAGING/addons/ ROOT/addons/" (same for <ProjectGamemode>)
        Default: --dry-run (-n); --apply removes -n. Never uses --delete.
 
 Hotfix detection (pull direction): --pull
@@ -298,16 +298,6 @@ class RemoteEngine:
         # Paths for local project
         self.proj_addons = self.project_root / policy["ProjectAddons"]
         self.proj_jb = self.project_root / policy["ProjectGamemode"]
-        # Project gamemode tree name (local staging dir + repo_rel prefix).
-        # Parameterized via policy so this tool is gamemode-agnostic.
-        self.project_gamemode = policy["ProjectGamemode"]
-        # Propagate to policy.py path helpers (normalize_repo_path etc.) so
-        # include-path validation and remote-log mapping are gamemode-agnostic.
-        try:
-            from policy import set_project_gamemode
-            set_project_gamemode(self.project_gamemode)
-        except Exception:
-            pass
 
         # Derived exclude lists
         self.remote_exclude_addons = list(policy.get("RemoteExcludeAddons", []))
@@ -379,7 +369,7 @@ class RemoteEngine:
         integrity = meta.get("integrity") or {}
 
         if included:
-            print(f"    [白名单] 纳入 {len(included)} 个 addon (+ {self.project_gamemode}) → whitelist.md")
+            print(f"    [白名单] 纳入 {len(included)} 个 addon (+ <ProjectGamemode>) → whitelist.md")
         if skipped_third:
             print(f"    [白名单] 跳过 {len(skipped_third)} 个白名单外 addon → whitelist.md")
         if skipped_conflict:
@@ -513,20 +503,19 @@ class RemoteEngine:
 
         Returns per-category counts keyed by tree, e.g.::
 
-            {'changed': {'addons': N, '<project_gamemode>': M}, 'meta_only': {...}, ...}
+            {'changed': {'addons': N, '<ProjectGamemode>': M}, 'meta_only': {...}, ...}
 
         Callers use the returned counts for the terminal one-liner and for the
         summary index; ``ra`` / ``rj`` are the full rsync line lists.
         """
         categories = ("changed", "meta_only", "special", "unchanged")
-        gm = self.project_gamemode
         buckets: dict[str, dict[str, list[str]]] = {
-            cat: {"addons": [], gm: []} for cat in categories
+            cat: {"addons": [], self.policy['ProjectGamemode']: []} for cat in categories
         }
         for line in ra:
             buckets[self._classify_rsync_line(line)]["addons"].append(line)
         for line in rj:
-            buckets[self._classify_rsync_line(line)][gm].append(line)
+            buckets[self._classify_rsync_line(line)][self.policy['ProjectGamemode']].append(line)
 
         verb = "hotfix 候选" if pull else "实际改动"
         labels = {
@@ -553,7 +542,7 @@ class RemoteEngine:
             b = buckets[cat]
             counts[cat] = {
                 "addons": len(b["addons"]),
-                self.project_gamemode: len(b[gm]),
+                self.policy['ProjectGamemode']: len(b[self.policy['ProjectGamemode']]),
             }
             report_write_safe(
                 report, fname, report.write_section,
@@ -729,12 +718,12 @@ class RemoteEngine:
                 raise ValueError(f"Backup directory not found: {src}")
 
             has_addons = (src / "addons").is_dir()
-            gm_rel = self.policy["RemoteGamemode"].strip("/")
-            gm_local = src / gm_rel
-            has_gm = gm_local.is_dir()
+            gamemode_rel = self.policy["RemoteGamemode"].strip("/")
+            gamemode_local = src / gamemode_rel
+            has_gamemode = gamemode_local.is_dir()
 
-            if not has_addons and not has_gm:
-                raise ValueError(f"Backup directory contains neither addons/ nor {gm_rel}: {src}")
+            if not has_addons and not has_gamemode:
+                raise ValueError(f"Backup directory contains neither addons/ nor {gamemode_rel}: {src}")
 
             dry_flag = "" if apply else "-n"
             label = "APPLY (写 live)" if apply else "DRY-RUN (-n, 仅预览)"
@@ -768,10 +757,10 @@ class RemoteEngine:
                     for line in self._ssh_exec(rsync_cmd):
                         print(f"    {line}")
 
-                if has_gm:
-                    gm_name = gm_rel.split("/")[-1]
-                    print(f"  -- {gm_name} --")
-                    rsync_cmd = f"rsync -rlcii {dry_flag} '{self.remote_stage}/{gm_rel}/' '{self.remote_jb}/'"
+                if has_gamemode:
+                    gamemode_name = gamemode_rel.split("/")[-1]
+                    print(f"  -- {gamemode_name} --")
+                    rsync_cmd = f"rsync -rlcii {dry_flag} '{self.remote_stage}/{gamemode_rel}/' '{self.remote_jb}/'"
                     for line in self._ssh_exec(rsync_cmd):
                         print(f"    {line}")
 
@@ -892,16 +881,17 @@ class RemoteEngine:
             print()
 
             rsync_addons = f"rsync -rlcii {dry_flag} '{self.remote_stage}/addons/' '{self.remote_addons}/'"
-            rsync_jb = f"rsync -rlcii {dry_flag} '{self.remote_stage}/{self.project_gamemode}/' '{self.remote_jb}/'"
+            gamemode_rel = self.policy["ProjectGamemode"].strip("/")
+            rsync_jb = f"rsync -rlcii {dry_flag} '{self.remote_stage}/{gamemode_rel}/' '{self.remote_jb}/'"
 
             ra = self._ssh_exec(rsync_addons)
             rj = self._ssh_exec(rsync_jb)
             diff_counts = self._write_rsync_report(report, ra, rj)
             changed = diff_counts.get("changed", {})
             changes_a = changed.get("addons", 0)
-            changes_j = changed.get(self.project_gamemode, 0)
+            changes_j = changed.get(self.policy['ProjectGamemode'], 0)
 
-            print(f"  rsync addons: {changes_a} 项变更, {self.project_gamemode}: {changes_j} 项 → diff-changed.md")
+            print(f"  rsync addons: {changes_a} 项变更, {self.policy['ProjectGamemode']}: {changes_j} 项 → diff-changed.md")
 
             print()
             total = changes_a + changes_j
@@ -912,7 +902,7 @@ class RemoteEngine:
                     raw="\n".join([*ra, *rj]),
                 )
             if apply:
-                print(f"[完成] 已合并到 live (addons 变更 {changes_a}, {self.project_gamemode} 变更 {changes_j}).")
+                print(f"[完成] 已合并到 live (addons 变更 {changes_a}, {self.policy['ProjectGamemode']} 变更 {changes_j}).")
                 self._verify_live()
                 # gluapack gate: detect whether gluapack_pure or original gluapack
                 # is running, and use the matching gate. pure exposes its state
@@ -950,11 +940,11 @@ class RemoteEngine:
             else:
                 if self._last_pack_relevant_files:
                     print("    [gluapack] dry-run 发现客户端/共享 Lua；仅预览，不触发 pack/CDN。")
-                print(f"[dry-run] 预计变更 addons {changes_a} + {self.project_gamemode} {changes_j} = {total} 项。")
+                print(f"[dry-run] 预计变更 addons {changes_a} + {self.policy['ProjectGamemode']} {changes_j} = {total} 项。")
                 print("加 --apply 执行实际部署。")
 
             summary = self.summary or _auto_summary("部署", self.target, {
-                "addons": changes_a, self.project_gamemode: changes_j, "total": total,
+                "addons": changes_a, self.policy['ProjectGamemode']: changes_j, "total": total,
             }, backup_dir=auto_backup_dir if apply else None)
             self._write_gluapack_report(report, gluapack_result)
             section_names = ["summary", "whitelist", "staging", "staging-integrity",
@@ -979,7 +969,7 @@ class RemoteEngine:
                 summary=summary,
                 apply=apply,
                 paths=self.include_paths,
-                changes={"addons": changes_a, self.project_gamemode: changes_j, "total": total},
+                changes={"addons": changes_a, self.policy['ProjectGamemode']: changes_j, "total": total},
                 gluapack=gluapack_result,
             )
         except Exception as e:
@@ -1006,9 +996,10 @@ class RemoteEngine:
         """
         try:
             print("[验证] 重跑 dry-run 核实 live 与仓库一致性 ...")
+            gamemode_rel = self.policy["ProjectGamemode"].strip("/")
             cmds = (
                 f"rsync -rlcii -n '{self.remote_stage}/addons/' '{self.remote_addons}/'",
-                f"rsync -rlcii -n '{self.remote_stage}/{self.project_gamemode}/' '{self.remote_jb}/'",
+                f"rsync -rlcii -n '{self.remote_stage}/{gamemode_rel}/' '{self.remote_jb}/'",
             )
             leftover: list[str] = []
             for cmd in cmds:
@@ -1087,7 +1078,7 @@ class RemoteEngine:
     def _render_diff_module(self, buckets: dict[str, list[str]], note: str) -> str:
         """Render one diff-*.md body: note + per-tree code blocks."""
         lines: list[str] = [note, ""]
-        for tree in ("addons", self.project_gamemode):
+        for tree in ("addons", self.policy['ProjectGamemode']):
             items = buckets[tree]
             lines.append(f"## {tree} ({len(items)})")
             lines.append("")
@@ -1108,7 +1099,7 @@ class RemoteEngine:
             repo_rel = f"addons/{rel}"
             remote_path = f"{self.remote_addons}/{rel}"
         else:
-            repo_rel = f"{self.project_gamemode}/{rel}"
+            repo_rel = f"{self.policy['ProjectGamemode']}/{rel}".replace("\\", "/")
             remote_path = f"{self.remote_jb}/{rel}"
         mtime = "unknown"
         commit = "unknown"
@@ -1491,25 +1482,26 @@ class RemoteEngine:
             print("    --existing: 只比对我们托管的文件, 远程独有的第三方/资源文件不进对比.")
             print()
 
+            gamemode_rel = self.policy["ProjectGamemode"].strip("/")
             pull_addons = f"rsync -rlcnii --existing '{self.remote_addons}/' '{self.remote_stage}/addons/'"
-            pull_jb = f"rsync -rlcnii --existing '{self.remote_jb}/' '{self.remote_stage}/{self.project_gamemode}/'"
+            pull_jb = f"rsync -rlcnii --existing '{self.remote_jb}/' '{self.remote_stage}/{gamemode_rel}/'"
 
             print("  -- addons --")
             pull_ra: list[str] = list(self._ssh_exec(pull_addons))
 
-            print(f"  -- {self.project_gamemode} --")
+            print(f"  -- {self.policy['ProjectGamemode']} --")
             pull_rj: list[str] = list(self._ssh_exec(pull_jb))
 
             diff_counts = self._write_rsync_report(report, pull_ra, pull_rj, pull=True)
             changed = diff_counts.get("changed", {})
             changes_a = changed.get("addons", 0)
-            changes_j = changed.get(self.project_gamemode, 0)
+            changes_j = changed.get(self.policy['ProjectGamemode'], 0)
             meta = diff_counts.get("meta_only", {})
             meta_total = sum(meta.values())
             spec = diff_counts.get("special", {})
             spec_total = sum(spec.values())
             print(
-                f"  pull 检测: addons changed={changes_a}, {self.project_gamemode} changed={changes_j}"
+                f"  pull 检测: addons changed={changes_a}, {self.policy['ProjectGamemode']} changed={changes_j}"
                 + (f"  (另 meta-only={meta_total}, special={spec_total})" if (meta_total or spec_total) else "")
                 + " → diff-changed.md"
             )
@@ -1523,7 +1515,7 @@ class RemoteEngine:
                     files=total_pull,
                     raw="\n".join(self._changed_lines(pull_ra, pull_rj)),
                 )
-            summary = self.summary or _auto_summary("热修复检测", self.target, {"addons": changes_a, "jb": changes_j, "total": total_pull})
+            summary = self.summary or _auto_summary("热修复检测", self.target, {"addons": changes_a, "gamemode": changes_j, "total": total_pull})
             self._finalize_summary_report(
                 report,
                 mode="pull",
@@ -1541,7 +1533,7 @@ class RemoteEngine:
                 "ok",
                 summary=summary,
                 paths=self.include_paths,
-                changes={"addons": changes_a, self.project_gamemode: changes_j},
+                changes={"addons": changes_a, self.policy['ProjectGamemode']: changes_j},
             )
         except Exception as e:
             self._write_error_report(report, e)
@@ -1632,7 +1624,7 @@ class RemoteEngine:
 
         local_stage = Path(tempfile.mkdtemp(prefix="serversync_stage_"))
         stage_addons = local_stage / "addons"
-        stage_jb = local_stage / self.project_gamemode
+        stage_jb = local_stage / self.policy['ProjectGamemode']
         stage_addons.mkdir(parents=True, exist_ok=True)
         stage_jb.mkdir(parents=True, exist_ok=True)
 
@@ -1699,13 +1691,13 @@ class RemoteEngine:
                     staged_files += 1
                     staged_file_paths.append(repo_rel)
 
-        # --- project gamemode tree ---
+        # --- <ProjectGamemode> ---
         if self.proj_jb.exists():
             for f in _get_files_recursive(self.proj_jb):
                 if not f.is_file():
                     continue
                 rel = _rel(self.proj_jb, f)
-                repo_rel = f"{self.project_gamemode}/{rel}".replace("\\", "/")
+                repo_rel = f"{self.policy['ProjectGamemode']}/{rel}".replace("\\", "/")
                 if not path_matches_include(repo_rel, self.include_paths):
                     continue
                 if is_file_excluded(rel, self.policy):
@@ -1756,8 +1748,8 @@ class RemoteEngine:
                 else:
                     new_addon_skipped.append(name)
 
-        gm_rel = self.policy["RemoteGamemode"].strip("/")
-        scope_remote_dirs.append(gm_rel)
+        gamemode_rel = self.policy["RemoteGamemode"].strip("/")
+        scope_remote_dirs.append(gamemode_rel)
 
         if not scope_remote_dirs:
             raise RuntimeError("备份作用域为空 (无任何远程已存在的 in-scope 目录), 中止。")
@@ -1777,10 +1769,10 @@ class RemoteEngine:
         backup_dir.mkdir(parents=True, exist_ok=True)
 
         print("[备份] 部署前备份 (远程当前版本 -> 本地回滚点)...")
-        print(f"    作用域: {len(scope_addon_names)} 个 addon (+ {self.project_gamemode}):")
+        print(f"    作用域: {len(scope_addon_names)} 个 addon (+ {self.policy['ProjectGamemode']}):")
         for a in sorted(scope_addon_names):
             print(f"      * addons/{a}")
-        print(f"      * {gm_rel}")
+        print(f"      * {gamemode_rel}")
         if new_addon_skipped:
             print(f"    跳过 {len(new_addon_skipped)} 个白名单内但远程不存在的新 addon: {', '.join(new_addon_skipped)}")
 

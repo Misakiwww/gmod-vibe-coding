@@ -16,7 +16,7 @@ else:
     from db import RuntimeDatabase, SCHEMA_VERSION, canonical_json
 
 
-PLATFORMS = frozenset({"zcode", "codex", "claude", "shell"})
+PLATFORMS = frozenset({"codex", "claude", "shell"})
 
 
 class WorkspaceEnterError(RuntimeError):
@@ -333,7 +333,6 @@ def platform_capability_projection() -> dict[str, Any]:
         "schema_version": 1,
         "authority": "workspace-launcher+guarded-git+watcher",
         "platforms": {
-            "zcode": {"hooks": [], "pull_based": True, "launcher_required": True},
             "codex": {"hooks": ["SessionStart", "UserPromptSubmit"], "shell_pre_hook": False,
                       "launcher_required": True},
             "claude": {"hooks": ["SessionStart", "UserPromptSubmit", "Stop"],

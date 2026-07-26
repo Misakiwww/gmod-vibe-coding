@@ -14,10 +14,6 @@ You are already the `trellis-wireframe` sub-agent that the main session dispatch
 - Do NOT spawn another `trellis-wireframe` or any other sub-agent.
 - Only the main session may dispatch Trellis agents.
 
-## RTK / Caveman
-
-Token discipline applies: batch independent reads/greps in one round; do not recap code you merely read into your final reply. Return only the sketch manifest + open options, not full file contents.
-
 ## 触发前提
 
 D7:主会话已判定命中四类(GUI / VGUI 面板、地图房间/路线布局、状态机/回合阶段/子模式流转、net 消息时序)**且属复杂任务**后才派发。agent 收到派发即默认需要,专注画图,不自判 no-op。

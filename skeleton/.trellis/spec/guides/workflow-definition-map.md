@@ -13,4 +13,4 @@
 | Commit format and three-stage flow | `.trellis/workflow.md` Phase 3.4 + `commit-conventions.md` |
 | Weak-model dispatch protocol | `weak-model-dispatch.md` |
 
-Project-specific authoritative sources (platform deployment, UI blueprint builders, archived-task-derived contracts, etc.) are registered here per project. Register new workflow subflows in this map as they are promoted into project contracts.
+Project-specific authoritative sources (platform deployment, 声明式 UI 框架 builders, archived-task-derived contracts, etc.) are registered here per project. Register new workflow subflows in this map as they are promoted into project contracts.

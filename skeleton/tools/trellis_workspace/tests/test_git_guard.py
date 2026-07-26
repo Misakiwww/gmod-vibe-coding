@@ -99,7 +99,7 @@ def test_shared_direct_launch_is_observe_only_but_independent_is_compatible(repo
     git(repo, "worktree", "add", "-b", "secondary", str(branch))
     assert detect_worktree(branch).detected_mode == "independent-compatible"
     launcher = WorkspaceLauncher.__new__(WorkspaceLauncher)
-    direct = WorkspaceLauncher.observe_direct(launcher, repo, "zcode")
+    direct = WorkspaceLauncher.observe_direct(launcher, repo, "codex")
     assert direct.mode == "observe-only" and direct.ticket is None
 
 
@@ -166,17 +166,16 @@ def test_invalid_expired_replayed_token_and_old_epoch_fail_closed(repo: Path, db
         store.validate_child(ticket.ticket_id, token="secret", child_pid=2, fencing_epoch=2)
 
 
-def test_zcode_no_hooks_and_codex_claude_missing_shell_hooks_keep_launcher_authoritative() -> None:
+def test_codex_claude_missing_shell_hooks_keep_launcher_authoritative() -> None:
     projection = platform_capability_projection()
     assert projection["authority"].startswith("workspace-launcher")
-    assert projection["platforms"]["zcode"] == {"hooks": [], "pull_based": True, "launcher_required": True}
     assert projection["platforms"]["codex"]["shell_pre_hook"] is False
     assert projection["platforms"]["claude"]["bash_matcher"] is False
 
 
 def test_daemon_degraded_or_launcher_crash_never_inherits_write_mode(repo: Path, db: RuntimeDatabase, tmp_path: Path) -> None:
     launcher = WorkspaceLauncher(db, Daemon(writable=False), guarded_git_dir=tmp_path / "guard")
-    context = launcher.prepare("zcode", repo_root=repo, executable=sys.executable)
+    context = launcher.prepare("codex", repo_root=repo, executable=sys.executable)
     assert context.mode == "observe-only" and context.ticket is None
     healthy = WorkspaceLauncher(db, Daemon(), guarded_git_dir=tmp_path / "guard2")
     issued = healthy.prepare("shell", repo_root=repo, executable=sys.executable, parent_pid=10)

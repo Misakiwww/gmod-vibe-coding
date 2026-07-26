@@ -129,7 +129,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     enter = sub.add_parser("enter")
     enter.add_argument("--repo", type=Path, required=True)
-    enter.add_argument("platform", choices=("zcode", "codex", "claude", "shell"))
+    enter.add_argument("platform", choices=("codex", "claude", "shell"))
     enter.add_argument("--executable", type=Path)
     enter.add_argument("--task-id")
     enter.add_argument("--task-role")

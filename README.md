@@ -2,9 +2,18 @@
 
 **[English](README.en.md)** | 中文
 
-通用 AI 编程协作脚手架——一个可移植、GMod 无关的 Trellis 工作流精简版（agents、skills、hooks、commands、多平台 overlay、治理工具），经过实战检验。
+通用 AI 编程协作脚手架——基于 Trellis 工作流的可移植、多平台（Claude Code + Codex）协作骨架，叠加代码理解（GitNexus）、可选 GMod profile、证据研究栈。经过实战检验。
 
-`npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init` → 干净的通用协作脚手架（**新建项目或叠加已有项目**，默认非破坏性），可在 **Claude Code 或 Codex** 上跑 Trellis 任务。
+`npm install` → `npx gmod-vibe-coding-init` → 干净的协作脚手架（**新建项目或叠加已有项目**，默认非破坏性）。
+
+## 核心特性
+
+- **Trellis 工作流**：Plan → Execute → Finish 三阶段，spec / code / wiki 一致性治理
+- **多平台**：Claude Code + Codex（agents / skills / hooks overlay 同步）
+- **代码理解**：GitNexus（`context` / `impact` / `query` 代替盲目 grep）+ GMod 相位（`gmod_scope` / `gmod_routes` / `gmod_metatype`）
+- **sub-agent 编排**：brainstorm / wireframe / research / implement / check / review / spec-wiki-writer 分工，主会话 orchestrator
+- **GMod profile**（可选）：agents / skills / Lua 工具 / 护栏 / server-sync / hotreload
+- **证据研究栈**（可选）：smart-search（多 provider web 研究）+ assay（证据→决策→知识工作台）
 
 ## 快速开始
 
@@ -12,189 +21,79 @@
 # 新项目
 mkdir my-project && cd my-project && npm init -y
 npm install @misakiwww/gmod-vibe-coding
-npx gmod-vibe-coding-init            # 交互式：问项目名 + 平台
+npx gmod-vibe-coding-init            # 交互式：项目名 + 平台
 
-# 或叠加到已有项目（非破坏性，默认 skip 已有文件）：
+# 或叠加到已有项目（非破坏性，默认 skip 已有）：
 # cd existing-project
 # npm install --save-dev @misakiwww/gmod-vibe-coding
 # npx gmod-vibe-coding-init          # --force 显式覆盖
 ```
 
-`init` 运行 `npx @mindfoldhq/trellis init --<platforms>`（标准基座），并叠加本仓库的定制层（定制 agents/skills/hooks/specs/tools，已剥离 GMod 引用），再把你的项目身份注入 `.harness/` 占位契约。
+完整部署流程（前置 / 验证 / GMod 服务器 / AI 协议）见 **[部署指南](docs/deployment.md)**。
 
-非交互式：
+## 工作流
 
-```bash
-node init.mjs --name my-project --platforms claude,codex
-```
+Trellis 三阶段，每阶段有 sub-agent 分工，主会话作 orchestrator（决策 + 派发 + 汇总）。
 
-冒烟测试（在临时目录端到端跑一遍）：
+### Phase 1 — Plan（规划）
 
-```bash
-npm run smoke
-```
+主会话澄清需求（做什么 / 给谁用 / 验收）→ `trellis-brainstorm`（盘问需求 + 未决分支台账 + 自答留痕）→ `trellis-wireframe`（复杂机制 / UI / 状态流草图）→ `trellis-research`（调研落盘 research/）→ 产出 `prd.md` / `design.md` / `implement.md` → `trellis-review` 对抗审阅 → `task.py start` 进实施。
 
-## 代码理解（可选）
+### Phase 2 — Execute（实施）
 
-```bash
-npm run add:gitnexus
-```
+`trellis-implement` 按 `implement.md` 清单实现（grep / verify 自答留痕 + 自动 commit）→ `trellis-check` 代码质量检查 + 自修。
 
-安装 [GitNexus](https://github.com/abhigyanpatwari/GitNexus) + 为所有检测到的编辑器配置 MCP，然后引导你 `gitnexus analyze .`（构建代码索引）。让 AI 用 `context` / `impact` / `query` 代替盲目 grep。见 [`docs/gitnexus.md`](docs/gitnexus.md)。
+### Phase 3 — Finish（收尾）
 
-## GMod profile（可选，Garry's Mod 项目用）
+验证（测试矩阵）→ `trellis-spec-wiki-writer` 沉淀可执行契约（spec）+ 架构长文（wiki）→ `commit-drafter` 起草有序 commit → `task.py complete` / `archive`。
 
-```bash
-npm run add:gmod
-```
+### 流程编排
 
-在基座脚手架上叠加 GMod 专用工具：GMod GitNexus 相位（`gmod_scope` / `gmod_routes` / `gmod_metatype`——vendored fork dist）、GMod agents（`gmod-explore`）、skills（`gmod-evidence-research`）、GMod 感知的 Lua 工具（`lua_contract_lint`、`luals_check`、`deploy_orchestrator`、地图工具）、GMod 护栏（G1-G9）、以及为 GMod 调校的 LuaLS 配置。通用——适用于任何 GMod gamemode/addon。见 [`docs/gmod-profile.md`](docs/gmod-profile.md)。
+- **主会话**：决策、派发 sub-agent、汇总、与用户交互——单一 orchestrator
+- **sub-agent**：隔离 context（省 token + 专注），按角色分工（brainstorm / implement / check / ...）
+- **`trellis-channel`**：多 sub-agent 并发通信
+- **`trellis-meta`**：跨阶段状态协调 + 平台文件同步
+- **`trellis-session-insight`**：会话健康度 + token 预算追踪
 
-## 证据研究栈（可选）
+## 工具箱
 
-```bash
-npm run add:smart-search
-npm run add:assay
-```
+### 包内脚本
 
-叠加两个开源工具增强 `gmod-evidence-research`：[smart-search](https://github.com/konbakuyomu/smartsearch)（多 provider web 研究 CLI）+ [assay](https://github.com/X-T-E-R/assay)（证据→决策→知识工作台）。dist 版 `gmod-evidence-research` SKILL 保持通用，不装也能用——这俩是深度搜索 + 持久决策/知识追踪的体验升级。见 [`docs/evidence-stack.md`](docs/evidence-stack.md)。
+| 命令 | 作用 |
+|------|------|
+| `npx gmod-vibe-coding-init` | 叠加协作骨架（新建 / 已有项目，非破坏性）|
+| `add:gitnexus` | 装 GitNexus 代码理解 + MCP（context / impact / query）|
+| `add:gmod` | 叠加 GMod profile（agents / skills / Lua 工具 / 护栏 G1-G9）|
+| `add:smart-search` | 叠加 smart-search（多 provider web 研究 CLI）|
+| `add:assay` | 叠加 assay（证据→决策→知识工作台）|
+| `sync:vendor` | 从 fork 更新 vendored GitNexus dist（维护）|
+| `sync:tools` | 从源仓库更新 profiles/gmod/tools（维护）|
 
-## 部署指南
+> `add:*` / `sync:*` 在包内 `scripts/`，叠加项目从 `node_modules/@misakiwww/gmod-vibe-coding/scripts/` 调用（见 [部署指南](docs/deployment.md)）。
 
-两类读者：**人类**（跟着教程走的开发者）和 **AI agent**（自动化安装 + GMod 服务器部署决策）。选你的段落。
+### agents（`.claude/agents/` + `.codex/agents/`）
 
-### 给人类
+`trellis-brainstorm` · `trellis-wireframe` · `trellis-research` · `trellis-implement` · `trellis-check` · `trellis-review` · `trellis-spec-wiki-writer` · `commit-drafter` · `gmod-explore`（GMod）
 
-**前置要求**：Node ≥ 18、git。GMod profile 需 Python 3.10+、可选 LuaLS + glua-api-snippets、可选 pnpm（assay）。服务器部署需 srcds 主机的 SSH alias。
+### skills（`.claude/skills/`）
 
-**1. 安装脚手架**
+`trellis-before-dev` · `trellis-brainstorm` · `trellis-break-loop` · `trellis-channel` · `trellis-check` · `trellis-meta` · `trellis-session-insight` · `trellis-spec-bootstrap` · `trellis-update-spec` · `wiki-ingest` · `wiki-lint` · `wiki-query` · `wiki-sync` · `gmod-evidence-research`（GMod）· `grill-me`
 
-```bash
-mkdir my-project && cd my-project && npm init -y
-npm install @misakiwww/gmod-vibe-coding
-npx gmod-vibe-coding-init   # 交互式：项目名 + 平台（claude/codex）
-```
+### 治理工具（`tools/`）
 
-`init` 运行 `npx @mindfoldhq/trellis init --<platforms>` + 叠加本仓库定制层（agents/skills/hooks/specs/tools，剥离 GMod）。非交互式：`node init.mjs --name my-project --platforms claude,codex`。冒烟：`npm run smoke`。
+- `branch-doctor.py` — 分支体检（只读）
+- `changelog_gen.py` — AI changelog 生成
+- `harness_health*.py` / `harness_sync.py` / `harness_lifecycle.py` — harness 健康度 + 同步
+- `trellis_workspace/` — workspace 交易（commit / archive 安全闸）
+- `headroom_dashboard_zh.py` — token 仪表盘
+- GMod：`deploy_orchestrator.py` · `luals_check.py` · `lua_contract_lint.py` · `bsp_asset_packer.py` · `bsp_converter.py` · `mapport.py` · `glua_sim_runner.py`
 
-**2. 加代码理解（推荐）**
+## 定制与维护
 
-```bash
-npm run add:gitnexus   # GitNexus MCP → context/impact/query 代替 grep
-```
-
-见 [`docs/gitnexus.md`](docs/gitnexus.md)。
-
-**3.（仅 GMod 项目）加 GMod profile**
-
-```bash
-npm run add:gmod       # GMod GitNexus 相位 + agents + Lua 工具 + server-sync/hotreload
-```
-
-叠加 `gmod_scope`/`gmod_routes`/`gmod_metatype`、`gmod-explore` agent、`gmod-evidence-research` skill、`deploy_orchestrator`/`luals_check`/`lua_contract_lint`、参数化的 server-sync + hotreload、GMod 护栏 G1-G9。见 [`docs/gmod-profile.md`](docs/gmod-profile.md)。
-
-可选证据栈：`npm run add:smart-search` / `npm run add:assay`（[`docs/evidence-stack.md`](docs/evidence-stack.md)）。
-
-**4.（GMod 项目）部署到游戏服务器**
-
-server-sync + hotreload 已参数化（gamemode 无关）。配置一次：
-
-```bash
-cp tools/server-sync/policy.yaml.example tools/server-sync/policy.yaml
-# 填：ProjectGamemode、RemoteGamemode、SSH alias、远端 roots、IncludeAddons
-cd tools/server-sync && python server-sync.py remote --target test --dry-run
-```
-
-然后用 `deploy_orchestrator.py` 部署 + 热更新。按服务器情况选 `policy.Hotreload.trigger`——**daemon**（默认，你在服务器跑 apply_daemon）/ **shim**（gamemode 在 `lua/autorun/` 有 hotreload shim）/ **rcon**（裸 srcds）/ **manual**。见 [`docs/gmod-profile.md`](docs/gmod-profile.md) §Hot-reload trigger detection。
-
-**5. 验证**：`npm run smoke` · `gitnexus analyze .` → `context` ·（GMod）`luals_check.py` 干净 ·（GMod）`server-sync ... --dry-run` 有效。
-
-### 给 AI agent
-
-这是一份**部署协议**——结构化以便你直接消费。按决策树走，不要自行发挥。
-
-**项目识别**——当项目需要 AI 编程协作基础设施（Trellis 工作流、多平台 agents/skills/hooks、代码理解），且可能是个 Garry's Mod gamemode/addon 项目时，用这个 dist。
-
-**环境探测**（装之前）：
-
-- `node --version` ≥ 18（否则：让用户升级 / 用 nvm）
-- `git --version` 在
-- 目标编辑平台（claude / codex）
-- （GMod）Python 3.10+、可选 LuaLS、可选到 srcds 主机的 SSH alias
-
-**安装决策树**：
-
-1. **总是**：`npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init`（没给项目名 + 平台就问）。**支持新建项目或叠加已有项目**（默认 skip 已有文件，`--force` 显式覆盖）。
-2. **推荐**：`npm run add:gitnexus`，再引导 `gitnexus analyze .`。
-3. **若是 GMod 项目**（仓库有 `gamemodes/` 或 `addons/*.lua`）：`npm run add:gmod`。
-4. **若要深度研究**（可选）：`add:smart-search`、`add:assay`。
-
-**GMod 服务器部署决策**（仅当 add:gmod）——读 `tools/server-sync/policy.yaml.example` → 复制为 `policy.yaml` → 按探测结果填。选 `Hotreload.trigger`：
-
-```
-IF 服务器 gamemode/lua/autorun/ 有 hotreload shim 脚本:
-    trigger = shim   （从 shim 实际控制台输出设 Hotreload.shim.{prefix,ok_marker,fail_marker,changenow_cmd}）
-ELIF 服务器上能跑 apply_daemon（有 systemd/screen）:
-    trigger = daemon
-ELIF 裸 srcds 有 screen/RCON 访问:
-    trigger = rcon
-ELSE:
-    trigger = manual   （打印提示；操作员手动换图）
-```
-
-真部署前总是先 `server-sync.py remote --target test --dry-run`。**绝不**在无明确用户同意下跑 `--target prod --apply`（orchestrator 硬挡）。
-
-**同步（维护）**——上游变化时刷新 vendored/参数化副本：`npm run sync:vendor`（fork → vendor dist；私有，需访问权）、`npm run sync:tools`（source repo tools → profiles/gmod/tools；sed + grep 验证）。见 [`docs/sync.md`](docs/sync.md)。
-
-**不要**：
-
-- 默认装所有 add-on——问项目需要哪些
-- 首次部署/同步跳过 `--dry-run`
-- 未经用户审查自动 commit vendored dist 改动
-- 自主跑生产部署
-
-## 分阶段安装契约
-
-| 阶段 | add-on | 状态 |
-|-------|--------|--------|
-| **ST1** | 基座脚手架（Trellis + 通用 agents/skills/hooks/tools） | **本 release** |
-| **ST2** | GitNexus——代码理解（`npm run add:gitnexus`） | **本 release** |
-| **ST3** | GMod profile——GMod agents/skills/spec/guardrails/gates + GMod GitNexus 相位（`npm run add:gmod`） | **本 release** |
-| ST4 | 路径参数化（server-sync + hotreload，gamemode 无关） | **本 release** |
-| ST5 | 证据研究栈——smart-search + assay（`npm run add:smart-search` / `add:assay`） | **本 release** |
-| ST6 | 测试 + 多平台验证 + 发布 | **本 release** |
-
-## 脚手架里有什么
-
-- `.trellis/`——工作流、specs（通用指南 + 工具）、定制脚本（`channel_task.py`、`workspace_bridge.py`、空 G1 名单的 `gates.py`）
-- `.claude/`——定制 agents（剥离 GMod）、skills、hooks、commands、`settings.json`
-- `.agents/` `.codex/`——多平台 overlay（通用子集）
-- `.harness/shared/skills/`——`harness_sync.py` 的 canonical 源
-- `.harness/shared/*.json`——占位契约（`{{project.name}}` 等）
-- `tools/`——通用治理（branch-doctor、changelog_gen、harness_*、trellis_workspace、...）
-
-## 定制
-
-见 `docs/customization.md`。项目专属护栏、core-files 名单、平台约定放在项目 guardrails 指南里（你填，或未来的 profile add-on 填）。
-
-## 维护
-
-见 `docs/maintenance.md`。脚手架跟踪 `@mindfoldhq/trellis` 更新；`tools/trellis_workspace/` + `.harness/shared/*.json` 治理 fork 分歧。
-
-### 同步 vendored / 参数化副本
-
-- `npm run sync:vendor`——从 `glua-intel-platform` fork 更新 `vendor/gitnexus-gmod/dist/`（git pull + build + rsync）。
-- `npm run sync:tools`——从 source 仓库更新 `profiles/gmod/tools/`（sed source→generic + grep 残留验证）。
-
-见 [`docs/sync.md`](docs/sync.md)（路径、能力边界、排障）。
+- **定制**：[`docs/customization.md`](docs/customization.md)（护栏、core-files、平台约定）
+- **维护**：[`docs/maintenance.md`](docs/maintenance.md)（跟踪 `@mindfoldhq/trellis` 更新、fork 治理）
+- **同步 vendored 副本**：[`docs/sync.md`](docs/sync.md)
 
 ## License
 
-**MIT**（见 [LICENSE](LICENSE)）——覆盖 dist 本体代码（agents / skills / scripts / tools / skeleton / profiles）。
-
-**例外**：
-
-- `vendor/gitnexus-gmod/`（GitNexus + GMod 代码理解相位）是 **PolyForm-Noncommercial-1.0.0**（见 [`vendor/gitnexus-gmod/README.md`](vendor/gitnexus-gmod/README.md) §License）——该子目录**不可商业使用**。
-- `.agents/skills/prompt-master/` 为 MIT（第三方，Copyright Nidhin Joseph Nelson）。
-
-npm package 以**双 license** 分发：dist 本体 MIT，`vendor/gitnexus-gmod/` 子目录 PolyForm-Noncommercial。详见 [NOTICE](NOTICE)。
+MIT

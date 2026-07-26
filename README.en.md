@@ -2,13 +2,26 @@
 
 **[中文](README.md)** | English
 
-Generic AI-coding collaboration harness skeleton — a portable, GMod-agnostic
-distillation of a battle-tested Trellis workflow (agents, skills, hooks,
-commands, multi-platform overlays, and governance tooling).
+Generic AI-coding collaboration harness — a portable, multi-platform (Claude Code
++ Codex) collaboration skeleton built on the Trellis workflow, layered with code
+intelligence (GitNexus), an optional GMod profile, and an evidence research
+stack. Battle-tested.
 
-`npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init` → a clean,
-generic collaboration harness (new project **or overlay an existing one**,
-non-destructive by default), ready to run Trellis tasks on **Claude Code or Codex**.
+`npm install` → `npx gmod-vibe-coding-init` → a clean collaboration harness
+(**new project or overlay an existing one**, non-destructive by default).
+
+## Core features
+
+- **Trellis workflow**: Plan → Execute → Finish, with spec / code / wiki consistency
+- **Multi-platform**: Claude Code + Codex (agents / skills / hooks overlay synced)
+- **Code intelligence**: GitNexus (`context` / `impact` / `query` instead of blind
+  grep) + GMod phases (`gmod_scope` / `gmod_routes` / `gmod_metatype`)
+- **Sub-agent orchestration**: brainstorm / wireframe / research / implement /
+  check / review / spec-wiki-writer roles, main session as orchestrator
+- **GMod profile** (optional): agents / skills / Lua tooling / guardrails /
+  server-sync / hotreload
+- **Evidence research stack** (optional): smart-search (multi-provider web
+  research) + assay (evidence → decision → knowledge workbench)
 
 ## Quick start
 
@@ -16,7 +29,7 @@ non-destructive by default), ready to run Trellis tasks on **Claude Code or Code
 # new project
 mkdir my-project && cd my-project && npm init -y
 npm install @misakiwww/gmod-vibe-coding
-npx gmod-vibe-coding-init            # interactive: asks project name + platforms
+npx gmod-vibe-coding-init            # interactive: project name + platform
 
 # or overlay an existing project (non-destructive, skips existing by default):
 # cd existing-project
@@ -24,234 +37,92 @@ npx gmod-vibe-coding-init            # interactive: asks project name + platform
 # npx gmod-vibe-coding-init          # --force to overwrite
 ```
 
-`init` runs `npx @mindfoldhq/trellis init --<platforms>` (standard base) and
-overlays this repo's custom layer (custom agents/skills/hooks/specs/tools, GMod
-references stripped). It then injects your project identity into the `.harness/`
-placeholder contracts.
+Full deployment (prerequisites / verification / GMod server / AI protocol) in
+**[Deployment guide](docs/deployment.md)**.
 
-Non-interactive:
+## Workflow
 
-```bash
-npx gmod-vibe-coding-init --name my-project --platforms claude,codex
-```
+Trellis has three phases, each with sub-agent roles; the main session is the
+orchestrator (decide + dispatch + synthesize).
 
-Smoke test (runs end-to-end in a temp dir):
+### Phase 1 — Plan
 
-```bash
-npm run smoke
-```
+Main session clarifies requirements (what / for whom / acceptance) →
+`trellis-brainstorm` (relentless interview + open-branch ledger + self-answer
+trails) → `trellis-wireframe` (sketches for complex mechanisms / UI / state
+flows) → `trellis-research` (findings persisted to research/) → produces
+`prd.md` / `design.md` / `implement.md` → `trellis-review` adversarial review →
+`task.py start`.
 
-## Code intelligence (optional)
+### Phase 2 — Execute
 
-```bash
-npm run add:gitnexus
-```
+`trellis-implement` follows the `implement.md` checklist (grep / verify
+self-answer trails + auto-commit) → `trellis-check` quality review + self-fix.
 
-Installs [GitNexus](https://github.com/abhigyanpatwari/GitNexus) + configures
-MCP for all detected editors, then guides you to `gitnexus analyze .` (build the
-code index). Enables the AI to use `context` / `impact` / `query` instead of
-blind grep. See [`docs/gitnexus.md`](docs/gitnexus.md).
+### Phase 3 — Finish
 
-## GMod profile (optional, for Garry's Mod projects)
+Verify (test matrix) → `trellis-spec-wiki-writer` persists executable contracts
+(spec) + architecture long-form (wiki) → `commit-drafter` drafts ordered
+commits → `task.py complete` / `archive`.
 
-```bash
-npm run add:gmod
-```
+### Orchestration
 
-Layers GMod-specific tooling onto the base skeleton: GMod GitNexus phases
-(`gmod_scope` / `gmod_routes` / `gmod_metatype` — vendored fork dist), GMod agents
-(`gmod-explore`), skills (`gmod-evidence-research`), GMod-aware Lua tooling
-(`lua_contract_lint`, `luals_check`, `deploy_orchestrator`, map tools), GMod
-guardrails (G1-G9), and a LuaLS config tuned for GMod. Generic — works for any
-GMod gamemode/addon. See [`docs/gmod-profile.md`](docs/gmod-profile.md).
+- **Main session**: the single orchestrator — decides, dispatches sub-agents,
+  synthesizes, interacts with the user
+- **Sub-agents**: context-isolated (saves tokens + focus), role-specialized
+- **`trellis-channel`**: concurrent multi-agent communication
+- **`trellis-meta`**: cross-phase state coordination + platform file sync
+- **`trellis-session-insight`**: session health + token budget tracking
 
-## Evidence research stack (optional)
+## Toolbox
 
-```bash
-npm run add:smart-search
-npm run add:assay
-```
+### Package scripts
 
-Layers two open-source tools that strengthen `gmod-evidence-research`:
-[smart-search](https://github.com/konbakuyomu/smartsearch) (multi-provider web
-research CLI) + [assay](https://github.com/X-T-E-R/assay) (evidence → decision →
-knowledge workbench). The dist `gmod-evidence-research` SKILL stays generic and
-works without them — these are a quality-of-life upgrade for deeper search and
-persistent decision/knowledge tracking. See [`docs/evidence-stack.md`](docs/evidence-stack.md).
+| Command | Purpose |
+|---------|---------|
+| `npx gmod-vibe-coding-init` | Overlay the collaboration harness (new / existing project, non-destructive) |
+| `add:gitnexus` | Install GitNexus code intelligence + MCP (context / impact / query) |
+| `add:gmod` | Overlay the GMod profile (agents / skills / Lua tooling / guardrails G1-G9) |
+| `add:smart-search` | Overlay smart-search (multi-provider web research CLI) |
+| `add:assay` | Overlay assay (evidence → decision → knowledge workbench) |
+| `sync:vendor` | Update vendored GitNexus dist from the fork (maintenance) |
+| `sync:tools` | Update profiles/gmod/tools from the source repo (maintenance) |
 
-## Deployment guide
+> `add:*` / `sync:*` live in `scripts/`; overlay projects invoke them from
+> `node_modules/@misakiwww/gmod-vibe-coding/scripts/` (see [Deployment guide](docs/deployment.md)).
 
-Two audiences: **humans** (developers following a tutorial) and **AI agents**
-(automated install + GMod server-deploy decisions). Pick your section.
+### Agents (`.claude/agents/` + `.codex/agents/`)
 
-### For humans
+`trellis-brainstorm` · `trellis-wireframe` · `trellis-research` ·
+`trellis-implement` · `trellis-check` · `trellis-review` ·
+`trellis-spec-wiki-writer` · `commit-drafter` · `gmod-explore` (GMod)
 
-**Prerequisites**: Node ≥ 18, git. For GMod profile: Python 3.10+, optional
-LuaLS + glua-api-snippets, optional pnpm (assay). For server deploy: SSH alias
-to the srcds host.
+### Skills (`.claude/skills/`)
 
-**1. Install the harness**
+`trellis-before-dev` · `trellis-brainstorm` · `trellis-break-loop` ·
+`trellis-channel` · `trellis-check` · `trellis-meta` · `trellis-session-insight` ·
+`trellis-spec-bootstrap` · `trellis-update-spec` · `wiki-ingest` · `wiki-lint` ·
+`wiki-query` · `wiki-sync` · `gmod-evidence-research` (GMod) · `grill-me`
 
-```bash
-mkdir my-project && cd my-project && npm init -y
-npm install @misakiwww/gmod-vibe-coding
-npx gmod-vibe-coding-init   # interactive: project name + platforms (claude/codex)
-```
+### Governance tools (`tools/`)
 
-`init` runs `npx @mindfoldhq/trellis init --<platforms>` + overlays this repo's
-custom layer (agents/skills/hooks/specs/tools, GMod-stripped). Non-interactive:
-`npx gmod-vibe-coding-init --name my-project --platforms claude,codex`. Smoke: `npm run smoke`.
+- `branch-doctor.py` — branch health check (read-only)
+- `changelog_gen.py` — AI changelog generation
+- `harness_health*.py` / `harness_sync.py` / `harness_lifecycle.py` — harness
+  health + sync
+- `trellis_workspace/` — workspace transactions (commit / archive safety gates)
+- `headroom_dashboard_zh.py` — token dashboard
+- GMod: `deploy_orchestrator.py` · `luals_check.py` · `lua_contract_lint.py` ·
+  `bsp_asset_packer.py` · `bsp_converter.py` · `mapport.py` · `glua_sim_runner.py`
 
-**2. Add code intelligence (recommended)**
+## Customization & maintenance
 
-```bash
-npm run add:gitnexus   # GitNexus MCP → context/impact/query instead of grep
-```
-
-See [`docs/gitnexus.md`](docs/gitnexus.md).
-
-**3. (GMod projects only) Add the GMod profile**
-
-```bash
-npm run add:gmod       # GMod GitNexus phases + agents + Lua tooling + server-sync/hotreload
-```
-
-Layers `gmod_scope`/`gmod_routes`/`gmod_metatype`, `gmod-explore` agent,
-`gmod-evidence-research` skill, `deploy_orchestrator`/`luals_check`/
-`lua_contract_lint`, parameterized server-sync + hotreload, GMod guardrails G1-G9.
-See [`docs/gmod-profile.md`](docs/gmod-profile.md).
-
-Optional evidence stack: `npm run add:smart-search` / `npm run add:assay`
-([`docs/evidence-stack.md`](docs/evidence-stack.md)).
-
-**4. (GMod projects) Deploy to a game server**
-
-server-sync + hotreload are parameterized (gamemode-agnostic). Configure once:
-
-```bash
-cp tools/server-sync/policy.yaml.example tools/server-sync/policy.yaml
-# fill: ProjectGamemode, RemoteGamemode, SSH alias, remote roots, IncludeAddons
-cd tools/server-sync && python server-sync.py remote --target test --dry-run
-```
-
-Then deploy + hot-reload via `deploy_orchestrator.py`. Pick `policy.Hotreload.trigger`
-based on your server — **daemon** (default, you run apply_daemon) / **shim**
-(gamemode ships a hotreload shim in `lua/autorun/`) / **rcon** (bare srcds) /
-**manual**. See [`docs/gmod-profile.md`](docs/gmod-profile.md) §Hot-reload trigger detection.
-
-**5. Verify**: `npm run smoke` · `gitnexus analyze .` → `context` · (GMod)
-`luals_check.py` clean · (GMod) `server-sync ... --dry-run` valid.
-
-### For AI agents
-
-This is a **deployment protocol** — structured to consume directly. Follow the
-decision tree; do not improvise.
-
-**Project identification** — use this dist when the project needs AI-coding
-collaboration infrastructure (Trellis workflow, multi-platform agents/skills/hooks,
-code intelligence), optionally a Garry's Mod gamemode/addon project.
-
-**Environment probe** (before install):
-
-- `node --version` ≥ 18 (else: instruct upgrade / nvm)
-- `git --version` present
-- target edit platforms (claude / codex)
-- (GMod) Python 3.10+, optional LuaLS, optional SSH alias to srcds host
-
-**Install decision tree**:
-
-1. **Always**: `npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init` (ask project name +
-   platforms if not given).
-2. **Recommended**: `npm run add:gitnexus`, then guide `gitnexus analyze .`.
-3. **If GMod project** (repo has `gamemodes/` or `addons/*.lua`): `npm run add:gmod`.
-4. **If deep research wanted** (optional): `add:smart-search`, `add:assay`.
-
-**GMod server-deploy decision** (only if add:gmod) — read
-`tools/server-sync/policy.yaml.example` → copy to `policy.yaml` → fill from probe.
-Pick `Hotreload.trigger`:
-
-```
-IF server gamemode/lua/autorun/ has a hotreload shim script:
-    trigger = shim   (set Hotreload.shim.{prefix,ok_marker,fail_marker,changenow_cmd}
-                      from the shim's actual console output)
-ELIF apply_daemon runnable on server (systemd/screen available):
-    trigger = daemon
-ELIF bare srcds with screen/RCON access:
-    trigger = rcon
-ELSE:
-    trigger = manual   (print hint; operator changes map by hand)
-```
-
-Always `server-sync.py remote --target test --dry-run` before a real deploy.
-**Never** run `--target prod --apply` without explicit user consent (orchestrator
-hard-blocks it).
-
-**Sync (maintenance)** — refresh vendored/parameterized copies when upstream
-changes: `npm run sync:vendor` (fork → vendor dist; private, needs access),
-`npm run sync:tools` (source repo tools → profiles/gmod/tools; sed + grep verify).
-See [`docs/sync.md`](docs/sync.md).
-
-**Do NOT**:
-
-- install all add-ons by default — ask which the project needs
-- skip `--dry-run` on first deploy / sync
-- auto-commit vendored dist changes without user review
-- run prod deploys autonomously
-
-## Stepwise install contract
-
-| Stage | Add-on | Status |
-|-------|--------|--------|
-| **ST1** | Base skeleton (Trellis + generic agents/skills/hooks/tools) | **this release** |
-| **ST2** | GitNexus — code-intelligence (`npm run add:gitnexus`) | **this release** |
-| **ST3** | GMod profile — GMod agents/skills/spec/guardrails/gates + GMod GitNexus phases (`npm run add:gmod`) | **this release** |
-| ST4 | Path parameterization (server-sync + hotreload, gamemode-agnostic) | **this release** |
-| ST5 | Evidence research stack — smart-search + assay (`npm run add:smart-search` / `add:assay`) | **this release** |
-| ST6 | Tests + multi-platform verification + publish | **this release** |
-
-## What's in the skeleton
-
-- `.trellis/` — workflow, specs (generic guides + tools), custom scripts
-  (`channel_task.py`, `workspace_bridge.py`, `gates.py` with empty G1 list)
-- `.claude/` — custom agents (GMod-stripped), skills, hooks, commands, `settings.json`
-- `.agents/` `.codex/` — multi-platform overlays (generic subset)
-- `.harness/shared/skills/` — canonical source for `harness_sync.py`
-- `.harness/shared/*.json` — placeholder contracts (`{{project.name}}` etc.)
-- `tools/` — generic governance (branch-doctor, changelog_gen, harness_*, trellis_workspace, ...)
-
-## Customization
-
-See `docs/customization.md`. Project-specific guardrails, core-files lists, and
-platform conventions live in a project guardrails guide (filled by you or a
-future profile add-on).
-
-## Maintenance
-
-See `docs/maintenance.md`. The skeleton tracks `@mindfoldhq/trellis` updates;
-`tools/trellis_workspace/` + `.harness/shared/*.json` govern fork divergence.
-
-### Sync vendored / parameterized copies
-
-- `npm run sync:vendor` — update `vendor/gitnexus-gmod/dist/` from the
-  `glua-intel-platform` fork (git pull + build + rsync).
-- `npm run sync:tools` — update `profiles/gmod/tools/` from a source repo
-  (sed source→generic + grep residual verify).
-
-See [`docs/sync.md`](docs/sync.md) for paths, capability boundary, and troubleshooting.
+- **Customization**: [`docs/customization.md`](docs/customization.md) (guardrails,
+  core-files, platform conventions)
+- **Maintenance**: [`docs/maintenance.md`](docs/maintenance.md) (tracking
+  `@mindfoldhq/trellis` updates, fork governance)
+- **Sync vendored copies**: [`docs/sync.md`](docs/sync.md)
 
 ## License
 
-**MIT** (see [LICENSE](LICENSE)) — covers the dist body (agents / skills / scripts
-/ tools / skeleton / profiles).
-
-**Exceptions**:
-
-- `vendor/gitnexus-gmod/` (GitNexus + GMod code-intelligence phases) is
-  **PolyForm-Noncommercial-1.0.0** (see
-  [`vendor/gitnexus-gmod/README.md`](vendor/gitnexus-gmod/README.md) §License) —
-  this subdirectory is NOT for commercial use.
-- `.agents/skills/prompt-master/` is MIT (third-party, Copyright Nidhin Joseph
-  Nelson).
-
-The npm package ships under a **split license**: dist body MIT, `vendor/gitnexus-gmod/`
-subdirectory PolyForm-Noncommercial. See [NOTICE](NOTICE).
+MIT

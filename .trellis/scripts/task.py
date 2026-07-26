@@ -46,6 +46,7 @@ from common.active_task import (
 )
 from common.io import read_json, write_json
 from common.task_utils import resolve_task_dir, run_task_hooks
+from common import gates
 from common.tasks import iter_active_tasks, children_progress
 
 # Import command handlers from split modules (also re-exports for plan.py compatibility)
@@ -95,6 +96,38 @@ def cmd_start(args: argparse.Namespace) -> int:
 
     task_json_path = full_path / FILE_TASK_JSON
 
+    # Artifact 门禁：必须在降级分支之前，正常/降级两条路径都过。
+    # planning→in_progress 翻转前查验 prd 六节 + implement.md 改动清单 +
+    # （复杂任务）design.md + review.md 凭证；缺则拒，--force "<原因>" 放行（留痕）。
+    if task_json_path.is_file():
+        pre_data = read_json(task_json_path) or {}
+        if pre_data.get("status") == "planning":
+            missing = gates.check_artifacts(full_path)
+            if missing:
+                force_reason = getattr(args, "force", None)
+                if force_reason:
+                    pre_data["force_reason"] = force_reason
+                    write_json(task_json_path, pre_data)
+                    print(colored(
+                        f"⚠ 门禁缺失 {len(missing)} 项已被 --force 放行"
+                        f"（留痕 task.json.force_reason）",
+                        Colors.YELLOW,
+                    ))
+                    for item in missing:
+                        print(colored(f"  - {item}", Colors.YELLOW))
+                else:
+                    print(colored(
+                        "Error: artifact 门禁未通过，无法 start：",
+                        Colors.RED,
+                    ), file=sys.stderr)
+                    for item in missing:
+                        print(colored(f"  - {item}", Colors.RED), file=sys.stderr)
+                    print(
+                        '补齐上述产物后重试，或 task.py start <dir> --force "<原因>" 放行（留痕）。',
+                        file=sys.stderr,
+                    )
+                    return 1
+
     if not resolve_context_key():
         # Degraded mode: no session identity available.
         # Hook didn't inject TRELLIS_CONTEXT_ID (common on Windows + Claude Code,
@@ -141,6 +174,46 @@ def cmd_start(args: argparse.Namespace) -> int:
     else:
         print(colored("Error: Failed to set current task", Colors.RED))
         return 1
+
+
+def _gate_target_dir(task_arg: str | None):
+    """解析 reconcile/complete 的目标任务目录：显式参数 > 当前 active task。"""
+    repo_root = get_repo_root()
+    if task_arg:
+        d = resolve_task_dir(task_arg, repo_root)
+        if not d or not d.is_dir():
+            print(colored(f"Error: Task not found: {task_arg}", Colors.RED), file=sys.stderr)
+            return None
+        return d
+    active = resolve_active_task(repo_root)
+    rel = getattr(active, "task_path", None)
+    if not rel:
+        print(colored(
+            "Error: 无当前 active task——显式传入任务目录，如 task.py reconcile <dir>",
+            Colors.RED,
+        ), file=sys.stderr)
+        return None
+    d = repo_root / rel
+    if not d.is_dir():
+        print(colored(f"Error: active task 目录不存在: {rel}", Colors.RED), file=sys.stderr)
+        return None
+    return d
+
+
+def cmd_reconcile(args: argparse.Namespace) -> int:
+    """对账：git diff（自基线）vs implement.md 改动清单，双向差集非空则失败。"""
+    task_dir = _gate_target_dir(getattr(args, "task", None))
+    if task_dir is None:
+        return 1
+    return gates.cmd_reconcile(task_dir)
+
+
+def cmd_complete(args: argparse.Namespace) -> int:
+    """对账 + 产物校验通过后置 status=completed（与 finish 仅清 active 指针不同）。"""
+    task_dir = _gate_target_dir(getattr(args, "task", None))
+    if task_dir is None:
+        return 1
+    return gates.cmd_complete(task_dir)
 
 
 def cmd_finish(args: argparse.Namespace) -> int:
@@ -509,6 +582,7 @@ def main() -> int:
     # start
     p_start = subparsers.add_parser("start", help="Set active task")
     p_start.add_argument("dir", help="Task directory")
+    p_start.add_argument("--force", metavar="<reason>", help="放行 artifact 门禁（留痕 task.json.force_reason）")
 
     # current
     p_current = subparsers.add_parser("current", help="Show active task")
@@ -547,6 +621,10 @@ def main() -> int:
     p_archive.add_argument("--no-commit", action="store_true", help="Skip auto git commit after archive")
 
     # list
+    p_reconcile = subparsers.add_parser("reconcile", help="对账：git diff vs implement.md 改动清单")
+    p_reconcile.add_argument("task", nargs="?", help="任务目录（缺省=当前 active task）")
+    p_complete = subparsers.add_parser("complete", help="对账通过后置 status=completed")
+    p_complete.add_argument("task", nargs="?", help="任务目录（缺省=当前 active task）")
     p_list = subparsers.add_parser("list", help="List tasks")
     p_list.add_argument("--mine", "-m", action="store_true", help="My tasks only")
     p_list.add_argument("--status", "-s", help="Filter by status")
@@ -585,6 +663,8 @@ def main() -> int:
         "set-scope": cmd_set_scope,
         "set-meta": cmd_set_meta,
         "archive": cmd_archive,
+        "reconcile": cmd_reconcile,
+        "complete": cmd_complete,
         "add-subtask": cmd_add_subtask,
         "remove-subtask": cmd_remove_subtask,
         "list": cmd_list,

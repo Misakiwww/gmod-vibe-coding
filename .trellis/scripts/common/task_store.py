@@ -194,28 +194,48 @@ def _parse_meta_pairs(pairs: list[str] | None) -> dict[str, str] | None:
 
 
 def _default_prd_content(title: str, description: str | None = None) -> str:
-    """Return the default PRD skeleton created with every task."""
-    goal = (description or "").strip() or "TBD."
+    """Return the default PRD skeleton created with every task.
+
+    Six-section fill-in-the-blank template (目标/非目标/用户可见行为/验收标准/
+    影响面初判/架构决策): any model — regardless of capability — produces a
+    complete PRD by filling sections instead of free-form writing.
+    缺节或残留 "(必填" 标记 = 立项未完成（task.py start 被 gates.check_artifacts 拦）。
+    """
+    goal = (description or "").strip() or "一句话:这个改动让<谁>能够<做什么>。(必填)"
     heading = title.strip() or "Untitled task"
     return f"""# {heading}
 
-## Goal
+## 目标
 
 {goal}
 
-## Requirements
+## 非目标
 
-- TBD
+- (必填,至少 1 条:本任务不做的相邻事项。防 scope creep 契约——实施中"顺手也做了吧"若命中本节,一律不做)
 
-## Acceptance Criteria
+## 用户可见行为
 
-- [ ] TBD
+- (操作 → 预期结果,逐条列。这是验收的素材。纯内部改动写"无用户可见变化+原因")
+
+## 验收标准
+
+- [ ] (可逐步验证的清单:做什么操作、应观察到什么。"代码写完了"不是验收标准)
+
+## 影响面初判
+
+- (预计涉及的子系统/模块/文件。供调研定向;触碰项目核心文件的在此声明)
+
+## 架构决策
+
+- 核心抽象: (这个需求对应什么设计模式?如 Strategy/Template Method/Observer/State/无。纯 bug 修复写 N/A-bugfix)
+- 参考实现: (项目内 file:line,或外部模式库链接)
+- 选型理由: (一句话:为什么选它/为什么不用其它方案。避免"默认这样写")
 
 ## Notes
 
-- Keep `prd.md` focused on requirements, constraints, and acceptance criteria.
-- Lightweight tasks can remain PRD-only.
-- For complex tasks, add `design.md` for technical design and `implement.md` for execution planning before `task.py start`.
+- 六节缺一或残留 "(必填" = 立项未完成,不得进入 `task.py start`。
+- Lightweight tasks can remain PRD-only; complex tasks add `design.md` + `implement.md` before start.
+- 复杂任务机械判定:>3 文件 / 新接口 / 跨模块 / 触碰核心文件,命中任一即复杂。
 """
 
 

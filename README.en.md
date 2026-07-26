@@ -182,7 +182,7 @@ hard-blocks it).
 
 **Sync (maintenance)** — refresh vendored/parameterized copies when upstream
 changes: `npm run sync:vendor` (fork → vendor dist; private, needs access),
-`npm run sync:tools` (jailbreak tools → profiles/gmod/tools; sed + grep verify).
+`npm run sync:tools` (source repo tools → profiles/gmod/tools; sed + grep verify).
 See [`docs/sync.md`](docs/sync.md).
 
 **Do NOT**:
@@ -228,11 +228,24 @@ See `docs/maintenance.md`. The skeleton tracks `@mindfoldhq/trellis` updates;
 
 - `npm run sync:vendor` — update `vendor/gitnexus-gmod/dist/` from the
   `glua-intel-platform` fork (git pull + build + rsync).
-- `npm run sync:tools` — update `profiles/gmod/tools/` from a jailbreak source
-  repo (sed jailbreak→generic + grep residual verify).
+- `npm run sync:tools` — update `profiles/gmod/tools/` from a source repo
+  (sed source→generic + grep residual verify).
 
 See [`docs/sync.md`](docs/sync.md) for paths, capability boundary, and troubleshooting.
 
 ## License
 
-MIT
+**MIT** (see [LICENSE](LICENSE)) — covers the dist body (agents / skills / scripts
+/ tools / skeleton / profiles).
+
+**Exceptions**:
+
+- `vendor/gitnexus-gmod/` (GitNexus + GMod code-intelligence phases) is
+  **PolyForm-Noncommercial-1.0.0** (see
+  [`vendor/gitnexus-gmod/README.md`](vendor/gitnexus-gmod/README.md) §License) —
+  this subdirectory is NOT for commercial use.
+- `.agents/skills/prompt-master/` is MIT (third-party, Copyright Nidhin Joseph
+  Nelson).
+
+The npm package ships under a **split license**: dist body MIT, `vendor/gitnexus-gmod/`
+subdirectory PolyForm-Noncommercial. See [NOTICE](NOTICE).

@@ -139,7 +139,7 @@ ELSE:
 
 真部署前总是先 `server-sync.py remote --target test --dry-run`。**绝不**在无明确用户同意下跑 `--target prod --apply`（orchestrator 硬挡）。
 
-**同步（维护）**——上游变化时刷新 vendored/参数化副本：`npm run sync:vendor`（fork → vendor dist；私有，需访问权）、`npm run sync:tools`（jailbreak tools → profiles/gmod/tools；sed + grep 验证）。见 [`docs/sync.md`](docs/sync.md)。
+**同步（维护）**——上游变化时刷新 vendored/参数化副本：`npm run sync:vendor`（fork → vendor dist；私有，需访问权）、`npm run sync:tools`（source repo tools → profiles/gmod/tools；sed + grep 验证）。见 [`docs/sync.md`](docs/sync.md)。
 
 **不要**：
 
@@ -179,10 +179,17 @@ ELSE:
 ### 同步 vendored / 参数化副本
 
 - `npm run sync:vendor`——从 `glua-intel-platform` fork 更新 `vendor/gitnexus-gmod/dist/`（git pull + build + rsync）。
-- `npm run sync:tools`——从 jailbreak 源仓库更新 `profiles/gmod/tools/`（sed jailbreak→generic + grep 残留验证）。
+- `npm run sync:tools`——从 source 仓库更新 `profiles/gmod/tools/`（sed source→generic + grep 残留验证）。
 
 见 [`docs/sync.md`](docs/sync.md)（路径、能力边界、排障）。
 
 ## License
 
-MIT
+**MIT**（见 [LICENSE](LICENSE)）——覆盖 dist 本体代码（agents / skills / scripts / tools / skeleton / profiles）。
+
+**例外**：
+
+- `vendor/gitnexus-gmod/`（GitNexus + GMod 代码理解相位）是 **PolyForm-Noncommercial-1.0.0**（见 [`vendor/gitnexus-gmod/README.md`](vendor/gitnexus-gmod/README.md) §License）——该子目录**不可商业使用**。
+- `.agents/skills/prompt-master/` 为 MIT（第三方，Copyright Nidhin Joseph Nelson）。
+
+npm package 以**双 license** 分发：dist 本体 MIT，`vendor/gitnexus-gmod/` 子目录 PolyForm-Noncommercial。详见 [NOTICE](NOTICE)。

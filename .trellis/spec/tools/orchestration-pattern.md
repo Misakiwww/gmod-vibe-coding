@@ -72,10 +72,10 @@ class StageResult:
     {"name": "server_sync", "ok": true, "duration_s": 8.4, "warnings": [], "data": {"files_written": 0}},
     {"name": "hotreload_stage", "ok": true, "duration_s": 12.1, "warnings": [], "data": {"staged_files": 1, "pack_relevant": false, "pending_set": true}},
     {"name": "trigger_changenow", "ok": true, "duration_s": 0.3, "warnings": [], "data": {"injected": true}},
-    {"name": "console_verify", "ok": true, "duration_s": 45.2, "warnings": [], "data": {"markers_seen": ["[jb_hotreload] sync done"], "fail_markers_seen": [], "lua_errors": 0}}
+    {"name": "console_verify", "ok": true, "duration_s": 45.2, "warnings": [], "data": {"markers_seen": ["[hotreload] sync done"], "fail_markers_seen": [], "lua_errors": 0}}
   ],
   "warnings": [],
-  "console_excerpt": "[jb_hotreload] pending detected — holding map change, waiting for sync done…\n[jb_hotreload] sync done — resuming map change with new code."
+  "console_excerpt": "[hotreload] pending detected — holding map change, waiting for sync done…\n[hotreload] sync done — resuming map change with new code."
 }
 ```
 

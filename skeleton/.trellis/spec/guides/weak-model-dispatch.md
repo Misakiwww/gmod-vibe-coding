@@ -282,7 +282,7 @@ VERDICT: REVISE
 ## 7. 长期投资方向（每做一点，所有未来任务下限抬高）
 
 - 扩展点优先：新功能优先独立 addon / override pattern（参照 fh_system），少动核心（G1）
-- 纯逻辑抽离：决策逻辑抽成无 GMod 依赖的可单测模块（参照 `jb_swep_logic.lua`）
+- 纯逻辑抽离：决策逻辑抽成无 GMod 依赖的可单测模块（参照项目内纯逻辑模块）
 - 契约显式化：核心状态量定义处注释列出全部消费者
 - 事故即沉淀：每次踩坑当场 wiki-ingest（CLAUDE.md 已要求）
 

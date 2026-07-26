@@ -108,7 +108,11 @@ const overlays = [
   { src: join(PROFILE_DIR, "agents"), dst: join(TARGET, ".claude", "agents") },
   { src: join(PROFILE_DIR, "skills"), dst: join(TARGET, ".claude", "skills") },
   { src: join(PROFILE_DIR, "tools"),  dst: join(TARGET, "tools") },
-  { src: join(PROFILE_DIR, "spec"),   dst: join(TARGET, ".trellis", "spec") },
+  { src: join(PROFILE_DIR, "spec"),    dst: join(TARGET, ".trellis", "spec") },
+  // scripts: GMod profile-provided gates plugin (lint_profile.py — lua_contract_lint).
+  // copyTree merges, so base .trellis/scripts/ (task.py etc.) is preserved;
+  // only common/lint_profile.py is added for cmd_complete's optional lint hook.
+  { src: join(PROFILE_DIR, "scripts"), dst: join(TARGET, ".trellis", "scripts") },
 ];
 let copied = 0;
 for (const { src, dst } of overlays) {

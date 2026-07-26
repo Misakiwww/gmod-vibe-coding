@@ -42,14 +42,10 @@ PLANNING_RESEARCH_EXTENSIONS = frozenset({
 # prd.md 六节规范名（与 task_store._default_prd_content 模板、PRD 模板一致）
 PRD_SECTIONS = ("目标", "非目标", "用户可见行为", "验收标准", "影响面初判", "架构决策")
 
-# G1 core-files list — filled by gmod profile (ST3). Empty = no project-critical
-# file gating until a profile populates it.
-G1_CORE_FILES = (
-    "gamemodes/*/gamemode/shared.lua",
-    "gamemodes/*/gamemode/init.lua",
-    "gamemodes/*/gamemode/cl_init.lua",
-    "gamemodes/*/gamemode/sv_hooks.lua",
-)
+# G1 core-files list — filled by gmod profile (add:gmod, from gates-g1.txt).
+# Empty = no project-critical file gating until a profile populates it.
+# Generic dist users keep this empty; GMod users run add:gmod to fill it.
+G1_CORE_FILES = ()
 
 # 改动清单节定位（容忍编号前缀/后缀，兼容「## 改动清单」与「## 1. 改动清单（按顺序）」）
 RE_CHANGE_SECTION = re.compile(r"^##\s*\d*\.?\s*改动清单.*$", re.M)
@@ -636,23 +632,6 @@ def cmd_reconcile(task_dir: Path | str) -> int:
 # complete（状态机缺失路径）
 # =============================================================================
 
-def _task_lua_files(task_dir: Path, repo_root: Path) -> tuple[list[str], bool]:
-    """Return current-Task Lua paths and whether a usable baseline exists."""
-    base, dirty, _err = _load_baseline(task_dir)
-    if base is None:
-        return [], False
-    changed = _pending_since(base, repo_root)
-    if changed is None:
-        raise RuntimeError("git diff failed while collecting Task Lua files")
-    declared = parse_change_list(task_dir)
-    return [
-        str(repo_root / path)
-        for path in sorted(changed)
-        if path in declared and not _is_baseline_dirty(path, dirty) and path.endswith(".lua")
-        and (repo_root / path).is_file()
-    ], True
-
-
 def cmd_complete(task_dir: Path | str) -> int:
     """reconcile + 改动集 .lua lint 全过 → task.json status=completed。
 
@@ -678,40 +657,20 @@ def cmd_complete(task_dir: Path | str) -> int:
             print(colored("complete: reconcile 未通过，status 不变", Colors.RED), file=sys.stderr)
             return 1
 
-        # 改动集中的 .lua 跑契约 lint（无基线时改动集未知 → 跳过并注明）
+        # Profile-provided lint (design §6): lazy import to avoid circular
+        # dependency (lint_profile imports gates helpers at its top — would
+        # fail while gates is still loading). GMod profile overlays
+        # common/lint_profile.py; base ships without it → non-GMod skips lint.
         try:
-            lua_files, has_baseline = _task_lua_files(task_dir, repo_root)
-        except RuntimeError as exc:
-            print(colored("complete: %s" % exc, Colors.RED), file=sys.stderr)
-            return 1
-        if not has_baseline:
-            print(colored("complete: 无基线，改动集未知——lint 跳过（旧任务）", Colors.YELLOW))
-
-        if lua_files:
-            lint = repo_root / "tools" / "lua_contract_lint.py"
-            if not lint.is_file():
-                # Lua lint is an optional GMod-profile concern (design §6).
-                # Generic dist projects have no lua_contract_lint.py — skip
-                # rather than crash the subprocess. GMod projects that want
-                # the gate install it via add:gmod.
-                print(colored(
-                    "complete: 改动集含 .lua 但 tools/lua_contract_lint.py 不存在"
-                    "——lint 跳过（GMod 项目可通过 add:gmod 启用）", Colors.YELLOW))
-            else:
-                r = subprocess.run(
-                    [sys.executable, str(lint), *lua_files],
-                    capture_output=True, text=True, cwd=repo_root, timeout=300,
-                )
-                if r.stdout:
-                    print(r.stdout.rstrip())
-                if r.returncode != 0:
-                    if r.stderr:
-                        print(r.stderr.rstrip(), file=sys.stderr)
-                    print(colored("complete: lua_contract_lint E 级未过，status 不变", Colors.RED),
-                          file=sys.stderr)
-                    return 1
-        elif has_baseline:
-            print("complete: 改动集无 .lua，lint 跳过")
+            from .lint_profile import run_profile_lint
+        except ImportError:
+            run_profile_lint = None
+        if run_profile_lint is not None:
+            lint_rc = run_profile_lint(task_dir, repo_root)
+            if lint_rc:
+                print(colored("complete: profile lint 未通过，status 不变", Colors.RED),
+                      file=sys.stderr)
+                return 1
 
     data["status"] = "completed"
     # phase=finishing（design C-C1）：非 gates_off 路径已由 cmd_reconcile 写入，

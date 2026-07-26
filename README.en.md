@@ -37,8 +37,8 @@ npx gmod-vibe-coding-init            # interactive: project name + platform
 # npx gmod-vibe-coding-init          # --force to overwrite
 ```
 
-Full deployment (prerequisites / verification / GMod server / AI protocol) in
-**[Deployment guide](docs/deployment.md)**.
+AI agent deployment protocol (structured consumption) in
+**[Deployment guide](docs/deployment.md)**; human install/deploy steps above in this README.
 
 ## Workflow
 
@@ -155,7 +155,7 @@ Verify + knowledge persistence + ordered delivery.
 | `sync:tools` | Update profiles/gmod/tools from source repo (sed + grep verify) | Maintenance: source tools updated |
 
 > `add:*` / `sync:*` live in `scripts/`; overlay projects invoke them from
-> `node_modules/@misakiwww/gmod-vibe-coding/scripts/` (see [Deployment guide](docs/deployment.md)).
+> `node_modules/@misakiwww/gmod-vibe-coding/scripts/` (AI agent call decisions see [Deployment guide](docs/deployment.md)).
 
 ### Agents (`.claude/agents/` + `.codex/agents/`, 9)
 

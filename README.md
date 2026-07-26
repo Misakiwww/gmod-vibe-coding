@@ -29,7 +29,7 @@ npx gmod-vibe-coding-init            # 交互式：项目名 + 平台
 # npx gmod-vibe-coding-init          # --force 覆盖已有文件
 ```
 
-完整部署流程见 [部署指南](docs/deployment.md)。
+AI agent 的部署协议（结构化消费）见 [部署指南](docs/deployment.md)；人类安装与部署步骤见本 README 上文。
 
 ## 工作流
 
@@ -123,7 +123,7 @@ GMod profile 在通用 Trellis workflow 的 Phase 2（Execute）与 Phase 3（Fi
 | `sync:vendor` | 从 fork 更新 GitNexus dist | 维护 |
 | `sync:tools` | 从源仓库更新 GMod 工具 | 维护 |
 
-> 叠加项目中，`add:*` / `sync:*` 从 `node_modules/@misakiwww/gmod-vibe-coding/scripts/` 调用（见[部署指南](docs/deployment.md)）。
+> 叠加项目中，`add:*` / `sync:*` 从 `node_modules/@misakiwww/gmod-vibe-coding/scripts/` 调用（AI agent 的调用决策见[部署指南](docs/deployment.md)）。
 
 ### agents（9）
 

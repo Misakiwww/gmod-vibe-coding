@@ -33,5 +33,32 @@
     "cursor",
     "codex",
     "opencode"
-  ]
+  ],
+  "files": [
+    "init.mjs",
+    "scripts/",
+    "skeleton/",
+    "profiles/",
+    "tools/",
+    "docs/",
+    "vendor/gitnexus-gmod/dist/",
+    "vendor/gitnexus-gmod/README.md",
+    "vendor/gitnexus-gmod/package.json",
+    ".luarc.json",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/misakiwww/gmod-vibe-coding.git"
+  },
+  "homepage": "https://github.com/misakiwww/gmod-vibe-coding#readme",
+  "bugs": {
+    "url": "https://github.com/misakiwww/gmod-vibe-coding/issues"
+  }
 }

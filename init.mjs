@@ -43,6 +43,7 @@ const SMOKE = args.includes("--smoke");
 const NAME = flag("name");
 const PLATFORMS_ARG = flag("platforms");
 const NO_OVERLAY = args.includes("--no-overlay");
+const FORCE = args.includes("--force");
 const HELP = args.includes("--help") || args.includes("-h");
 
 if (HELP) {
@@ -55,6 +56,7 @@ Options:
   --name <n>          project name (skips prompt)
   --platforms <a,b>   comma list of: claude,cursor,agents,zcode,codex (default: claude)
   --no-overlay        skip copying skeleton/ custom layer
+  --force             overwrite existing files (default: skip existing — safe for overlaying existing projects)
   --smoke             run end-to-end in a temp dir and exit (no prompts)
   -h, --help          show this help
 
@@ -115,15 +117,16 @@ function overlaySkeleton(destDir) {
     console.warn(`[init] skeleton/ not found at ${SKELETON} — skipping overlay.`);
     return 0;
   }
+  console.log(`[init] overlay skeleton → ${destDir} (${FORCE ? "force overwrite" : "skip existing"})`);
   let count = 0;
   for (const entry of readdirSync(SKELETON)) {
     const src = join(SKELETON, entry);
     const dst = join(destDir, entry);
     if (statSync(src).isDirectory()) {
-      cpSync(src, dst, { recursive: true, force: true });
+      cpSync(src, dst, { recursive: true, force: FORCE });
     } else {
       mkdirSync(dirname(dst), { recursive: true });
-      cpSync(src, dst, { force: true });
+      cpSync(src, dst, { force: FORCE });
     }
     count++;
   }

@@ -6,16 +6,22 @@ Generic AI-coding collaboration harness skeleton — a portable, GMod-agnostic
 distillation of a battle-tested Trellis workflow (agents, skills, hooks,
 commands, multi-platform overlays, and governance tooling).
 
-Clone → `npm install` → `npm run init` → you get a clean, generic collaboration
-harness ready to run Trellis tasks on **Claude Code or Codex**.
+`npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init` → a clean,
+generic collaboration harness (new project **or overlay an existing one**,
+non-destructive by default), ready to run Trellis tasks on **Claude Code or Codex**.
 
 ## Quick start
 
 ```bash
-git clone <this-repo> my-project
-cd my-project
-npm install            # pulls @mindfoldhq/trellis
-npm run init           # interactive: asks project name + platforms
+# new project
+mkdir my-project && cd my-project && npm init -y
+npm install @misakiwww/gmod-vibe-coding
+npx gmod-vibe-coding-init            # interactive: asks project name + platforms
+
+# or overlay an existing project (non-destructive, skips existing by default):
+# cd existing-project
+# npm install --save-dev @misakiwww/gmod-vibe-coding
+# npx gmod-vibe-coding-init          # --force to overwrite
 ```
 
 `init` runs `npx @mindfoldhq/trellis init --<platforms>` (standard base) and
@@ -26,7 +32,7 @@ placeholder contracts.
 Non-interactive:
 
 ```bash
-node init.mjs --name my-project --platforms claude,codex
+npx gmod-vibe-coding-init --name my-project --platforms claude,codex
 ```
 
 Smoke test (runs end-to-end in a temp dir):
@@ -87,14 +93,14 @@ to the srcds host.
 **1. Install the harness**
 
 ```bash
-git clone <this-repo> my-project && cd my-project
-npm install            # pulls @mindfoldhq/trellis
-npm run init           # interactive: project name + platforms (claude/codex)
+mkdir my-project && cd my-project && npm init -y
+npm install @misakiwww/gmod-vibe-coding
+npx gmod-vibe-coding-init   # interactive: project name + platforms (claude/codex)
 ```
 
 `init` runs `npx @mindfoldhq/trellis init --<platforms>` + overlays this repo's
 custom layer (agents/skills/hooks/specs/tools, GMod-stripped). Non-interactive:
-`node init.mjs --name my-project --platforms claude,codex`. Smoke: `npm run smoke`.
+`npx gmod-vibe-coding-init --name my-project --platforms claude,codex`. Smoke: `npm run smoke`.
 
 **2. Add code intelligence (recommended)**
 
@@ -154,7 +160,7 @@ code intelligence), optionally a Garry's Mod gamemode/addon project.
 
 **Install decision tree**:
 
-1. **Always**: `git clone` → `npm install` → `npm run init` (ask project name +
+1. **Always**: `npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init` (ask project name +
    platforms if not given).
 2. **Recommended**: `npm run add:gitnexus`, then guide `gitnexus analyze .`.
 3. **If GMod project** (repo has `gamemodes/` or `addons/*.lua`): `npm run add:gmod`.
@@ -201,7 +207,7 @@ See [`docs/sync.md`](docs/sync.md).
 | **ST3** | GMod profile — GMod agents/skills/spec/guardrails/gates + GMod GitNexus phases (`npm run add:gmod`) | **this release** |
 | ST4 | Path parameterization (server-sync + hotreload, gamemode-agnostic) | **this release** |
 | ST5 | Evidence research stack — smart-search + assay (`npm run add:smart-search` / `add:assay`) | **this release** |
-| ST6 | Tests + multi-platform verification + publish | coming in ST6 |
+| ST6 | Tests + multi-platform verification + publish | **this release** |
 
 ## What's in the skeleton
 

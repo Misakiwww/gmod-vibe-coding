@@ -4,15 +4,20 @@
 
 通用 AI 编程协作脚手架——一个可移植、GMod 无关的 Trellis 工作流精简版（agents、skills、hooks、commands、多平台 overlay、治理工具），经过实战检验。
 
-clone → `npm install` → `npm run init` → 得到干净的通用协作脚手架，可在 **Claude Code 或 Codex** 上跑 Trellis 任务。
+`npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init` → 干净的通用协作脚手架（**新建项目或叠加已有项目**，默认非破坏性），可在 **Claude Code 或 Codex** 上跑 Trellis 任务。
 
 ## 快速开始
 
 ```bash
-git clone <this-repo> my-project
-cd my-project
-npm install            # 拉取 @mindfoldhq/trellis
-npm run init           # 交互式：问项目名 + 平台
+# 新项目
+mkdir my-project && cd my-project && npm init -y
+npm install @misakiwww/gmod-vibe-coding
+npx gmod-vibe-coding-init            # 交互式：问项目名 + 平台
+
+# 或叠加到已有项目（非破坏性，默认 skip 已有文件）：
+# cd existing-project
+# npm install --save-dev @misakiwww/gmod-vibe-coding
+# npx gmod-vibe-coding-init          # --force 显式覆盖
 ```
 
 `init` 运行 `npx @mindfoldhq/trellis init --<platforms>`（标准基座），并叠加本仓库的定制层（定制 agents/skills/hooks/specs/tools，已剥离 GMod 引用），再把你的项目身份注入 `.harness/` 占位契约。
@@ -65,9 +70,9 @@ npm run add:assay
 **1. 安装脚手架**
 
 ```bash
-git clone <this-repo> my-project && cd my-project
-npm install            # 拉取 @mindfoldhq/trellis
-npm run init           # 交互式：项目名 + 平台（claude/codex）
+mkdir my-project && cd my-project && npm init -y
+npm install @misakiwww/gmod-vibe-coding
+npx gmod-vibe-coding-init   # 交互式：项目名 + 平台（claude/codex）
 ```
 
 `init` 运行 `npx @mindfoldhq/trellis init --<platforms>` + 叠加本仓库定制层（agents/skills/hooks/specs/tools，剥离 GMod）。非交互式：`node init.mjs --name my-project --platforms claude,codex`。冒烟：`npm run smoke`。
@@ -119,7 +124,7 @@ cd tools/server-sync && python server-sync.py remote --target test --dry-run
 
 **安装决策树**：
 
-1. **总是**：`git clone` → `npm install` → `npm run init`（没给项目名 + 平台就问）。
+1. **总是**：`npm install @misakiwww/gmod-vibe-coding` → `npx gmod-vibe-coding-init`（没给项目名 + 平台就问）。**支持新建项目或叠加已有项目**（默认 skip 已有文件，`--force` 显式覆盖）。
 2. **推荐**：`npm run add:gitnexus`，再引导 `gitnexus analyze .`。
 3. **若是 GMod 项目**（仓库有 `gamemodes/` 或 `addons/*.lua`）：`npm run add:gmod`。
 4. **若要深度研究**（可选）：`add:smart-search`、`add:assay`。
@@ -157,7 +162,7 @@ ELSE:
 | **ST3** | GMod profile——GMod agents/skills/spec/guardrails/gates + GMod GitNexus 相位（`npm run add:gmod`） | **本 release** |
 | ST4 | 路径参数化（server-sync + hotreload，gamemode 无关） | **本 release** |
 | ST5 | 证据研究栈——smart-search + assay（`npm run add:smart-search` / `add:assay`） | **本 release** |
-| ST6 | 测试 + 多平台验证 + 发布 | coming in ST6 |
+| ST6 | 测试 + 多平台验证 + 发布 | **本 release** |
 
 ## 脚手架里有什么
 

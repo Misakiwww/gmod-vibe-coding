@@ -87,7 +87,7 @@ def check_artifacts(task_dir: Path | str) -> list[str]:
     """start 前产物门禁。返回缺失项列表（空 = 通过）。
 
     检查（项目护栏 G4 轻量条款 + G8-A1）：
-      - prd.md 存在、五节标题齐全、无 "(必填" 占位残留
+      - prd.md 存在、PRD_SECTIONS 六节齐全、无 "(必填" 占位残留
       - implement.md 存在且含「改动清单」节
       - 复杂任务（改动清单 >3 文件，或 prd 影响面初判声明触碰 G1）另查 design.md
       - review.md 审阅凭证（G8 凭证落盘，批次7）：复杂任务须含 `VERDICT: APPROVE` 行，
@@ -689,18 +689,27 @@ def cmd_complete(task_dir: Path | str) -> int:
 
         if lua_files:
             lint = repo_root / "tools" / "lua_contract_lint.py"
-            r = subprocess.run(
-                [sys.executable, str(lint), *lua_files],
-                capture_output=True, text=True, cwd=repo_root, timeout=300,
-            )
-            if r.stdout:
-                print(r.stdout.rstrip())
-            if r.returncode != 0:
-                if r.stderr:
-                    print(r.stderr.rstrip(), file=sys.stderr)
-                print(colored("complete: lua_contract_lint E 级未过，status 不变", Colors.RED),
-                      file=sys.stderr)
-                return 1
+            if not lint.is_file():
+                # Lua lint is an optional GMod-profile concern (design §6).
+                # Generic dist projects have no lua_contract_lint.py — skip
+                # rather than crash the subprocess. GMod projects that want
+                # the gate install it via add:gmod.
+                print(colored(
+                    "complete: 改动集含 .lua 但 tools/lua_contract_lint.py 不存在"
+                    "——lint 跳过（GMod 项目可通过 add:gmod 启用）", Colors.YELLOW))
+            else:
+                r = subprocess.run(
+                    [sys.executable, str(lint), *lua_files],
+                    capture_output=True, text=True, cwd=repo_root, timeout=300,
+                )
+                if r.stdout:
+                    print(r.stdout.rstrip())
+                if r.returncode != 0:
+                    if r.stderr:
+                        print(r.stderr.rstrip(), file=sys.stderr)
+                    print(colored("complete: lua_contract_lint E 级未过，status 不变", Colors.RED),
+                          file=sys.stderr)
+                    return 1
         elif has_baseline:
             print("complete: 改动集无 .lua，lint 跳过")
 

@@ -123,7 +123,17 @@ function overlaySkeleton(destDir) {
     const src = join(SKELETON, entry);
     const dst = join(destDir, entry);
     if (statSync(src).isDirectory()) {
+      // Copy the whole directory honoring the user's FORCE flag first.
       cpSync(src, dst, { recursive: true, force: FORCE });
+      // Then force-override ONLY the fork gate subtree so the upstream
+      // @mindfoldhq/trellis versions installed by runTrellisInit are always
+      // replaced by the fork (task.py + common/{task_store,gates}.py:
+      // G4 对账 / G8 查验 / 六节 PRD). Scoping the force to .trellis/scripts/
+      // preserves any user customizations to .trellis/{config,spec,tasks}/.
+      const forceSubdir = join(SKELETON, ".trellis", "scripts");
+      if (entry === ".trellis" && existsSync(forceSubdir)) {
+        cpSync(forceSubdir, join(dst, "scripts"), { recursive: true, force: true });
+      }
     } else {
       mkdirSync(dirname(dst), { recursive: true });
       cpSync(src, dst, { force: FORCE });

@@ -1,6 +1,6 @@
 {
   "name": "@misakiwww/gmod-vibe-coding",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Generic AI-coding collaboration harness skeleton (Trellis workflow + cross-platform agents/skills/hooks). GMod profile, GitNexus, and MCP integrations are layered on by separate add scripts.",
   "license": "MIT",
   "author": "Misakiwww",

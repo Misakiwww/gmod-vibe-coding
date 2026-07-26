@@ -203,8 +203,11 @@ What you got:
   - GMod GitNexus phases (gmod_scope / gmod_routes / gmod_metatype)
     vendored at vendor/gitnexus-gmod/ (runtime deps installed).
   - GMod agents/skills: gmod-explore, gmod-evidence-research.
-  - GMod tools: deploy_orchestrator, luals_check, lua_contract_lint,
-    bsp_*/mapport/full_repack, glua_sim_runner.
+  - GMod tools (overlaid into tools/): glua_test (L1b Rust engine; prebuilt
+    bin/glua_test.exe for Windows, Linux/mac need "cargo build --release"),
+    probe_orchestrator + console_probe_summary + mcp_ssh (headless-server
+    probing, parameterized — no hardcoded paths),
+    lua_contract_lint, luals_check, bsp_*/mapport/full_repack, glua_sim_runner.
   - server-sync + hotreload (parameterized, gamemode-agnostic):
     tools/server-sync/ (remote deploy/pull/backup/stage) and
     tools/hotreload/ (mapchange hot-reload, gluapack feature-flagged).

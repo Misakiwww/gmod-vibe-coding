@@ -57,6 +57,7 @@ When this doc says "L1/L2/L3" it means **verification layer**. Probe run levels 
 | **Principle** | parse Lua 5.1 AST → simulate execution → 6 mock domains intercept GMod API → detect behavioral-contract violations (dead_handler / net_unpaired / timer_leak / GM_nil) |
 | **What it catches** | bugs that L1a cannot: "syntactically legal but runtime-behavior violates contract" |
 | **Integration** | integrated into trellis-check, high-severity anomalies hard-gate |
+| **Install** | Windows: prebuilt `bin/glua_test.exe` ships with the profile (drop-in). Linux/mac: `cd tools/glua_test && cargo build --release` (requires Rust toolchain). If the binary is absent the runner degrades gracefully (returns 0, no L1b signal — fix by building). |
 
 ### L1c — pure-function unit test
 
@@ -86,9 +87,7 @@ When this doc says "L1/L2/L3" it means **verification layer**. Probe run levels 
 python tools/lua_contract_lint.py <changed .lua>     # L1d project conventions
 python tools/glua_sim_runner.py --summary <changed>  # L1b behavior simulation
 luajit -e "assert(loadfile('<file>'))"               # syntax/compile check
-
-# future unified entry (to be implemented):
-# python tools/l1_check.py --staged  →  runs L1a+L1b+L1c+L1d, emits combined report
+# L1a-d 由 trellis-check 编排(无独立 l1_check.py 入口)
 ```
 
 ---

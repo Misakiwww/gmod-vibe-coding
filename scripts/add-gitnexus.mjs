@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// add-gitnexus.mjs — install gitnexus + configure MCP (user-home) + overlay skills + guide.
+// add-gitnexus.mjs — install vendored gitnexus-gmod runtime deps + configure MCP + overlay skills + guide.
 //
 // GitNexus is NOT a package.json dependency (keeps `npm install` lean on clone).
-// This script installs it explicitly (--no-save) then runs `gitnexus setup`
-// (official one-shot MCP config for Claude/Cursor/Antigravity/OpenCode/...),
-// then overlays the gitnexus-* skill docs so the AI knows how to use the MCP tools.
+// A complete GMod fork is vendored at vendor/gitnexus-gmod/ (dist/cli/* ships the
+// full setup/mcp/analyze/uninstall surface). This script installs that vendor
+// tree's runtime deps, then runs the vendored setup (official one-shot MCP config
+// for Claude/Cursor/Antigravity/OpenCode/...), then overlays the gitnexus-* skill
+// docs so the AI knows how to use the MCP tools.
 //
 // Usage:
 //   npm run add:gitnexus              # install + setup + skills + guide
@@ -48,13 +50,23 @@ function run(cmd, args) {
 console.log(DRY ? "[dry-run] simulating add:gitnexus" : "[add:gitnexus] starting");
 console.log(`[add:gitnexus] target project: ${TARGET}`);
 
-// 1. install gitnexus (explicit, not persisted to package.json)
-console.log("[add:gitnexus] step 1/4: install gitnexus@^1.6.9");
-run("npm", ["install", "--no-save", "gitnexus@^1.6.9"]);
+// 1. install the vendored gitnexus-gmod runtime deps.
+//    NOT npm upstream `gitnexus@^1.6.9` — upstream ships incomplete (missing
+//    files break setup/MCP). dist bundles a complete GMod fork at
+//    vendor/gitnexus-gmod/ (dist/cli/{index,setup,mcp,analyze,uninstall}.js).
+const VENDOR_DIR = join(REPO_ROOT, "vendor", "gitnexus-gmod");
+const VENDOR_BIN = join(VENDOR_DIR, "dist", "cli", "index.js");
+if (!existsSync(VENDOR_BIN)) {
+  console.error(`[add:gitnexus] FATAL: vendored gitnexus-gmod dist missing: ${VENDOR_BIN}`);
+  console.error("        Re-clone this repo or restore vendor/gitnexus-gmod/dist/.");
+  process.exit(1);
+}
+console.log("[add:gitnexus] step 1/4: install vendored gitnexus-gmod runtime deps");
+run("npm", ["install", "--no-audit", "--no-fund"], VENDOR_DIR);
 
-// 2. configure MCP (user-home, all detected editors unless -c given)
-console.log("[add:gitnexus] step 2/4: gitnexus setup (MCP config)");
-run("npx", ["gitnexus", "setup", ...AGENT_FLAG]);
+// 2. configure MCP via the vendored binary (user-home, all detected editors unless -c given)
+console.log("[add:gitnexus] step 2/4: gitnexus-gmod setup (MCP config, vendored)");
+run("node", [VENDOR_BIN, "setup", ...AGENT_FLAG]);
 
 // 3. overlay gitnexus-* skills → .claude/skills/gitnexus-*/
 //    These are generic MCP-usage guides (exploring / impact / debugging /
@@ -92,14 +104,14 @@ Code-intelligence MCP tools now available: context / impact / query / ...
 
 Next:
   cd into your project
-  gitnexus analyze .             # build the code index (first run may be slow)
+  node vendor/gitnexus-gmod/dist/cli/index.js analyze .   # build the code index
   # then ask your AI: "use gitnexus to explain X" / "impact of changing Y"
 
 Tips:
-  gitnexus analyze --force       # full re-index
-  gitnexus analyze --repair-fts  # fix search (FTS) without full re-analysis
-  gitnexus mcp                   # start MCP server manually (stdio)
-  gitnexus uninstall             # remove MCP entries from all editors
+  node vendor/gitnexus-gmod/dist/cli/index.js analyze --force       # full re-index
+  node vendor/gitnexus-gmod/dist/cli/index.js analyze --repair-fts  # fix search (FTS)
+  node vendor/gitnexus-gmod/dist/cli/index.js mcp                   # start MCP server (stdio)
+  node vendor/gitnexus-gmod/dist/cli/index.js uninstall             # remove MCP entries
 
 Skills overlaid into .claude/skills/gitnexus-*/:
   gitnexus-exploring        — "How does X work?" (query / context / processes)

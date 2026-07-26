@@ -146,7 +146,11 @@ GMod profile 在通用 Trellis workflow 的 Phase 2（Execute）与 Phase 3（Fi
 - **分支与更新日志**：`branch-doctor.py`、`changelog_gen.py`
 - **harness 管理**：`harness_health*.py`、`harness_sync.py`、`harness_lifecycle.py`、`claude_harness_audit.py`
 - **工作区事务**：`trellis_workspace/`（提交、归档、分支操作的原子化）
-- **GMod**：`deploy_orchestrator.py`、`luals_check.py`、`lua_contract_lint.py`、`bsp_asset_packer.py`、`bsp_converter.py`、`mapport.py`、`full_repack.py`、`glua_sim_runner.py`
+- **GMod**（随 `add:gmod` overlay 落到 `tools/`，base 不含）：`glua_test/`（L1b Rust 引擎，Windows 预编译 `bin/glua_test.exe`，Linux/mac 霭 `cargo build --release`）、`probe_orchestrator.py` + `console_probe_summary.py` + `mcp_ssh/`（无头服务端 probe，参数化无硬编码路径）、`server-sync/`、`hotreload/`、`lua_contract_lint.py`、`luals_check.py`、`bsp_*`、`mapport*`、`full_repack.py`
+
+> **Dedicated Server 声明**：`server-sync` / `hotreload` / probe 三件涉及 GMod 专用服务器（srcds）的远程 SSH/RCON/热更新操作，需用户单独批准后运行（dist 默认不启用，仅在 `add:gmod` + 显式配置 policy 后才接入）。
+
+> **hooks 接入**：Claude 平台 hooks 由 `init.mjs` 自动写入 `.claude/settings.json`；Codex 平台 hooks 需手动 wire 到 `.codex/config.toml`（dist 不改全局 Codex 配置，设计选择）。
 
 ## 代码理解（GitNexus）
 

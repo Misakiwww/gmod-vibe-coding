@@ -15,8 +15,8 @@ Run `npm run add:gmod` in your project (after `npm run init`). It overlays
 | **GMod GitNexus** (vendored dist) | `vendor/gitnexus-gmod/` | Compiled GitNexus with `gmod_scope` / `gmod_routes` / `gmod_metatype` phases. Runtime deps fetched via `npm install` in that dir. |
 | **Agents** | `.claude/agents/` | `gmod-explore.md` — read-only GMod grounding agent. |
 | **Skills** | `.claude/skills/` | `gmod-evidence-research/` — compile validated evidence packs for uncertain GMod questions. |
-| **Tools** | `tools/` | `deploy_orchestrator.py`, `luals_check.py`, `lua_contract_lint.py`, `bsp_asset_packer.py`, `bsp_converter.py`, `mapport.py`, `mapport_config.py`, `full_repack.py`, `glua_sim_runner.py` (+ test), plus `server-sync/` (parameterized remote deploy/pull/backup/stage) and `hotreload/` (mapchange hot-reload, gluapack feature-flagged) with a `policy.yaml.example` template. |
-| **Spec guides** | `.trellis/spec/guides/` | `gmod-guardrails.md` (G1-G9), `testing-layers.md` (L1/L2/L3). |
+| **Tools** | `tools/` | GMod tooling layered on by `add:gmod` (base `tools/` ships only harness/governance scripts): `glua_test/` (L1b Rust engine + prebuilt `bin/glua_test.exe`), `probe_orchestrator.py` + `console_probe_summary.py` + `mcp_ssh/` (parameterized headless-server probing), plus `server-sync/` (parameterized remote deploy/pull/backup/stage) and `hotreload/` (mapchange hot-reload, gluapack feature-flagged) with a `policy.yaml.example` template. |
+| **Spec guides** | `.trellis/spec/guides/` | `gmod-guardrails.md` (G1-G11), `testing-layers.md` (L1a-d/L2/L3/U轨). |
 | **LuaLS config** | `.luarc.json` | LuaJIT runtime, GMod engine globals, `gamemodes/` + `lua/` search paths. |
 | **Gates G1** | `.trellis/scripts/common/gates.py` | `G1_CORE_FILES` filled with standard gamemode bootstrap files. |
 

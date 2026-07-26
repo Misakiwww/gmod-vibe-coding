@@ -200,11 +200,21 @@ Verify + knowledge persistence + ordered delivery.
 **Workspace transactions**: `trellis_workspace/` (commit / archive / branch
 safety gates — atomic multi-step operations)
 
-**GMod**: `deploy_orchestrator.py` (deploy + hot-reload, 5 subcommands) ·
-`luals_check.py` (LuaLS static checks) · `lua_contract_lint.py` (Lua contract
-lint) · `bsp_asset_packer.py` / `bsp_converter.py` (BSP map assets) ·
-`mapport.py` / `mapport_config.py` (map porting) · `full_repack.py` (full
-repack) · `glua_sim_runner.py` (GLua sim runner)
+**GMod** (overlaid by `add:gmod` into `tools/`; base ships only harness/governance
+scripts): `glua_test/` (L1b Rust engine; prebuilt `bin/glua_test.exe` for Windows,
+Linux/mac need `cargo build --release`) · `probe_orchestrator.py` +
+`console_probe_summary.py` + `mcp_ssh/` (headless-server probing, parameterized —
+no hardcoded paths) · `server-sync/` · `hotreload/` · `lua_contract_lint.py` ·
+`luals_check.py` · `bsp_*` · `mapport*` · `full_repack.py`
+
+> **Dedicated Server notice**: `server-sync` / `hotreload` / the probe trio touch
+> GMod dedicated servers (srcds) via remote SSH/RCON/hot-reload and require explicit
+> user approval before running (dist enables them only after `add:gmod` + an explicit
+> policy config).
+
+> **hooks wiring**: Claude-platform hooks are written automatically by `init.mjs`
+> into `.claude/settings.json`; Codex-platform hooks must be wired manually into
+> `.codex/config.toml` (dist does not modify global Codex config — by design).
 
 ## Code intelligence (GitNexus)
 

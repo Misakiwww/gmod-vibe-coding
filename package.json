@@ -56,7 +56,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/misakiwww/gmod-vibe-coding.git"
+    "url": "git+https://github.com/misakiwww/gmod-vibe-coding.git"
   },
   "homepage": "https://github.com/misakiwww/gmod-vibe-coding#readme",
   "bugs": {

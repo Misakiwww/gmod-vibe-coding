@@ -1,6 +1,6 @@
 {
   "name": "@misakiwww/gmod-vibe-coding",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Generic AI-coding collaboration harness skeleton (Trellis workflow + cross-platform agents/skills/hooks). GMod profile, GitNexus, and MCP integrations are layered on by separate add scripts.",
   "license": "MIT",
   "author": "Misakiwww",
@@ -16,7 +16,8 @@
     "add:smart-search": "node scripts/add-smart-search.mjs",
     "add:assay": "node scripts/add-assay.mjs",
     "sync:vendor": "node scripts/sync-vendor.mjs",
-    "sync:tools": "node scripts/sync-tools.mjs"
+    "sync:tools": "node scripts/sync-tools.mjs",
+    "prepack": "node scripts/clean-pycache.mjs"
   },
   "dependencies": {
     "@mindfoldhq/trellis": "^0.6.9"

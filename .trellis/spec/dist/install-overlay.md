@@ -102,3 +102,40 @@ patchFile(join(TARGET, ".claude", "agents", "trellis-check.md"), MARKER, BLOCK);
 - 用户面（已 publish）：`docs/evidence-stack.md`（skill 多平台镜像）、`profiles/gmod/spec/guides/gmod-workflow.md`（Phase 2.5 / 不 fork 概念）
 - 平台目录权威：`.claude/skills/trellis-meta/references/platform-files/platform-map.md`
 - workflow-state 契约：`inject-workflow-state.py`（`[workflow-state:...]` 提取，注入不得破）
+
+## 8. 多平台 hook 适配 + gitnexus-guard（0.2.3+）
+
+### 8.1 Hook overlay 对等契约
+
+`init.mjs` overlay（§`overlaySkeleton`）递归拷贝 `skeleton/.claude/` **和** `skeleton/.codex/`，两平台 hooks 对等：
+
+| 事件 | `.claude/settings.json` | `.codex/hooks.json` |
+|---|---|---|
+| SessionStart | `session-start.py` (matcher `startup\|clear\|compact`) | `session-start.py` (matcher `startup\|resume\|clear\|compact`) |
+| UserPromptSubmit | `inject-workflow-state.py` | `inject-workflow-state.py` |
+| SubagentStart | `inject-subagent-context.py` (`^trellis-(implement\|check\|research)$`) | 同 |
+| Stop | `stop-quality-gate.py` | `stop-quality-gate.py`（**输出 schema 适配**：Codex emit `{continue:false,stopReason}` 替代 `{decision:"block",reason}`）|
+| PreToolUse | `gitnexus_guard.py` (matcher `Bash\|Grep`) | `gitnexus_guard.py` (matcher `Bash`) |
+
+**维护者契约**：
+- `.codex/hooks/*.py` 前三个（session-start / inject-workflow-state / inject-subagent-context）= `.claude/hooks/` 逐字拷贝（已核实平台无关：无 `.claude/` 硬编码读路径，键名双兼容）。改 Claude 版时**必须同步改 Codex 版**。
+- `stop-quality-gate.py` Codex 版唯一差异：`_emit_output` 加 `_is_codex()` 检测（script path 含 `.codex`）+ schema 翻译分支。
+- `.codex/hooks.json` 注入类 3 条（SessionStart/UserPromptSubmit/SubagentStart）**必须**带 `additionalContextLimit:8000`；每条带 `command`（python3 正斜杠）+ `commandWindows`（python 反斜杠）。
+
+### 8.2 gitnexus-guard 契约（双平台 PreToolUse）
+
+`skeleton/.claude/hooks/gitnexus_guard.py` 和 `skeleton/.codex/hooks/gitnexus_guard.py` 共享核心逻辑，差异仅在 I/O 外壳（Claude 处理 Bash+Grep 工具；Codex 仅 Bash）：
+
+**硬拦条件（全满足才 deny，否则 exit 0 放行）**：
+1. `ALLOW_GREP != "1"`（逃生阀）
+2. 在 repo/Trellis 项目（`.git` 或 `.trellis/` 存在）
+3. GitNexus 可用：`vendor/gitnexus-gmod/dist/cli/index.js` 存在 **或** `.gitnexus/` 目录存在
+4. 命令含 `grep`/`rg`/`find`（token 级判定）
+5. 命令文本含**源码后缀**路径
+
+**源码后缀白名单**（纳入拦）：`.lua .py .js .ts .rs .mjs .go .java .c .cpp .cs .rb .php .kt`
+**排除**（放行，防自锁）：`.toml .json .yaml .yml .md .txt .log .cfg .ini .xml .csv` 等 config/doc/data
+
+**deny 输出**（双平台同 schema，**嵌套** 在 `hookSpecificOutput` 下，权威见 learn.chatgpt.com/docs/hooks PreToolUse 段）：`{hookSpecificOutput:{hookEventName:"PreToolUse", permissionDecision:"deny", permissionDecisionReason:"<文案>"}}` + stderr 回写文案 + exit 2（exit-2 双保险，两 host 的兜底阻断路径）。
+
+**维护者契约**：改后缀集 / deny 文案 / 可用性判定时，**两份脚本必须同步改**。

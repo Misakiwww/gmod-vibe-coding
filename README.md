@@ -9,10 +9,10 @@
 ## 特性
 
 - **Trellis 工作流**：Plan / Execute / Finish 三阶段，需求、实现、验收各步有对应 agent 与产物（prd / design / implement / spec / wiki）
-- **多平台**：Claude Code 与 Codex 的 agents、skills、hooks 配置同步
+- **多平台**：agents/skills 同步到 Claude Code（`.claude/`）与 Codex / Gemini CLI / Pi / Kimi Code（共享 `.agents/skills/`）；**hooks 双平台自动接入**——Claude Code（`.claude/hooks/`）+ Codex（`.codex/hooks/` + `.codex/hooks.json`，5 事件对等：SessionStart / UserPromptSubmit / SubagentStart / Stop / PreToolUse）。Codex 首次运行需 trust 项目，否则项目级 hooks 不加载（hooks GA + 默认开，无需改 `config.toml`）。
 - **代码理解**：GitNexus 构建代码图谱，支持调用关系（context）、改动影响（impact）、执行流检索（query）、路径追踪（trace）；GMod 项目追加 `gmod_scope` / `gmod_routes` / `gmod_metatype`
 - **任务分工**：9 个 agent 按角色分工（brainstorm / wireframe / research / review / implement / check / spec-wiki-writer / commit-drafter / gmod-explore），主会话调度，各 agent 独立上下文
-- **GMod profile（可选）**：GMod 专用 agent、Lua 静态检查（`luals_check`）、契约 lint、部署与热更新（`deploy_orchestrator`）、护栏规则 G1-G11
+- **GMod profile（可选）**：GMod 专用 agent、L1 测试统一入口（`l1_check.py` 分发 LuaLS / Rust sim 引擎 / 契约 lint）、部署与热更新（`deploy_orchestrator`）、护栏规则 G1-G11
 - **证据研究（可选）**：smart-search 多源网络检索，assay 管理证据与架构决策
 
 ## 快速开始
@@ -92,6 +92,8 @@ GMod profile 在通用 Trellis workflow 的 Phase 2（Execute）与 Phase 3（Fi
 | L3 生产 | `probe_orchestrator.py` + `<testserver>` | 硬阻塞 |
 | U轨（可选） | 声明式 UI 框架几何 probe | 硬阻塞（同 C 轨） |
 
+> **L1 自动编排**：GMod 项目里 `trellis-check` 检测到 `tools/l1_check.py` + `.luarc.json` 时自动跑 `python tools/l1_check.py`（`git diff` 扫 `.lua`，统一分发 L1a LuaLS / L1b Rust sim / L1d lint，缺工具 exit 0 + WARN 非阻塞）—— AI 无需手动逐工具调用。该入口由 `add:gmod` overlay 后注入。
+
 ### Phase 3 — Finish
 
 验证、归档、提交。
@@ -150,7 +152,7 @@ GMod profile 在通用 Trellis workflow 的 Phase 2（Execute）与 Phase 3（Fi
 
 > **Dedicated Server 声明**：`server-sync` / `hotreload` / probe 三件涉及 GMod 专用服务器（srcds）的远程 SSH/RCON/热更新操作，需用户单独批准后运行（dist 默认不启用，仅在 `add:gmod` + 显式配置 policy 后才接入）。
 
-> **hooks 接入**：Claude 平台 hooks 由 `init.mjs` 自动写入 `.claude/settings.json`；Codex 平台 hooks 需手动 wire 到 `.codex/config.toml`（dist 不改全局 Codex 配置，设计选择）。
+> **hooks 接入**：Claude 平台 hooks 由 `init.mjs` overlay 自动写入 `.claude/settings.json`；Codex 平台 hooks 由 overlay 写入 `.codex/hooks.json`（项目级，需首次 trust）。双平台均新增 **gitnexus-guard**（PreToolUse）：GitNexus 可用时硬拦 `grep`/`rg`/`find` 搜源码，逼模型用 `gitnexus query/context/impact/trace`；`ALLOW_GREP=1` 逃生（搜 log/config 等非索引文本）。详见 [installation.md § Platform parity](docs/installation.md#platform-parity-claude-code--codex-hooks)。
 
 ## 代码理解（GitNexus）
 

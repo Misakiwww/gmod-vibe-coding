@@ -68,6 +68,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/gitnexus_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {},

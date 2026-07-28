@@ -78,6 +78,14 @@ See `.claude/skills/trellis-meta/references/platform-files/platform-map.md`
 for the full platform → skill-directory matrix (decision rule 2: synchronise
 platform by platform; do not assume every editor reads `.agents/skills/`).
 
+## Platform hook parity
+
+The dist also ships Trellis lifecycle hooks for both Claude Code and Codex
+(SessionStart / UserPromptSubmit / SubagentStart / Stop / PreToolUse), plus a
+`gitnexus_guard` PreToolUse hook on both platforms. See
+[installation.md § Platform parity](installation.md#platform-parity-claude-code--codex-hooks)
+for the event mapping and the `ALLOW_GREP` escape hatch.
+
 ## Without smart-search / assay
 
 The dist `gmod-evidence-research` SKILL works fine with generic web fetch

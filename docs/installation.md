@@ -85,3 +85,35 @@ committing customizations.
   and invoke `python .claude/hooks/*.py`. Verify `python` is on PATH.
 - **Placeholder tokens remain**: re-run `node init.mjs` to re-inject, or
   manually replace `{{project.name}}` / `{{repo.path}}` / `{{git.remote}}`.
+
+## Platform parity: Claude Code + Codex hooks
+
+The skeleton ships Trellis lifecycle hooks for **both** Claude Code and Codex.
+After `init`, these are wired automatically — no manual config editing required.
+
+| Event | Claude Code (`.claude/settings.json`) | Codex (`.codex/hooks.json`) |
+|---|---|---|
+| SessionStart | `session-start.py` | `session-start.py` |
+| UserPromptSubmit | `inject-workflow-state.py` | `inject-workflow-state.py` |
+| SubagentStart | `inject-subagent-context.py` | `inject-subagent-context.py` |
+| Stop | `stop-quality-gate.py` | `stop-quality-gate.py` |
+| PreToolUse | `gitnexus_guard.py` (matcher `Bash\|Grep`) | `gitnexus_guard.py` (matcher `Bash`) |
+
+### Codex: trust the project on first run
+
+Codex loads **project-level** `.codex/hooks.json` only when the project is
+trusted. On first `codex` run in a new clone, accept the trust prompt —
+otherwise the project-level hooks are skipped (user-level `~/.codex/config.toml`
+hooks still load, but Trellis injection will not fire). This is expected Codex
+behavior; no `config.toml` edit is needed (hooks are GA + default-on).
+
+### gitnexus-guard (PreToolUse, both platforms)
+
+When GitNexus is available (`vendor/gitnexus-gmod/` installed via `add:gitnexus`,
+or a `.gitnexus/` index present), `grep`/`rg`/`find` targeting **source files**
+(`.lua .py .js .ts .rs .mjs .go .java .c .cpp .cs .rb .php .kt`) is hard-blocked
+— the model is directed to `gitnexus query/context/impact/trace` instead.
+
+**Escape hatch**: set `ALLOW_GREP=1` to bypass the guard when you legitimately
+need to search logs, configs (`.toml .json .yaml .md .txt .log`), or other
+non-indexed text. When GitNexus is unavailable, the guard silently allows.

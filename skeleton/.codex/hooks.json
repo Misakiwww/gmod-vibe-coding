@@ -1,0 +1,72 @@
+{
+  "description": "Trellis lifecycle hooks (dist, ported from .claude/hooks) + gitnexus-guard",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .codex/hooks/session-start.py",
+            "commandWindows": "python .codex\\hooks\\session-start.py",
+            "timeout": 30,
+            "additionalContextLimit": 8000,
+            "statusMessage": "Loading Trellis context"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .codex/hooks/inject-workflow-state.py",
+            "commandWindows": "python .codex\\hooks\\inject-workflow-state.py",
+            "timeout": 15,
+            "additionalContextLimit": 8000
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "^trellis-(implement|check|research)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .codex/hooks/inject-subagent-context.py",
+            "commandWindows": "python .codex\\hooks\\inject-subagent-context.py",
+            "timeout": 30,
+            "additionalContextLimit": 8000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .codex/hooks/stop-quality-gate.py",
+            "commandWindows": "python .codex\\hooks\\stop-quality-gate.py",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .codex/hooks/gitnexus_guard.py",
+            "commandWindows": "python .codex\\hooks\\gitnexus_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+[package]
+name = "glua_test"
+version = "0.1.0"
+edition = "2021"
+description = "GLua symbolic execution engine for pre-commit behavior-contract verification"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "glua_test"
+path = "src/main.rs"
+
+[lib]
+name = "glua_test"
+path = "src/lib.rs"
+
+[dependencies]
+# Lua lossless parser. Lua 5.1 is the always-on baseline (no feature flag needed);
+# 5.2+ requires opt-in feature flags. GMod is Lua 5.1 + LuaJIT, so the default suffices.
+full_moon = "2.2.0"
+# Persistent (structurally-shared) HashMap/Vector for cheap DFS state forks.
+im-rc = "15.1.0"
+# Report serialization (double-layer JSON: predicted anomalies + full trace).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+# Small, fast binary that can be checked into tools/glua_test/target/release/.
+opt-level = 3
+lto = true
+codegen-units = 1

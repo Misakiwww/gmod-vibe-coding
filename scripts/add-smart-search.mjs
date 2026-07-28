@@ -23,13 +23,20 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, copyFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const argv = process.argv.slice(2);
 const DRY = argv.includes("--dry-run");
 
 const TARGET = process.cwd();
-const SKILL_DST = join(TARGET, ".claude", "skills", "smart-search-cli");
+// Skill overlay destinations: .claude/skills/ (Claude Code baseline) +
+// .agents/skills/ (shared layer — Codex / Gemini CLI / Pi / Kimi Code; see
+// platform-map.md "Shared .agents/skills/"). copyTree is idempotent
+// (force-overwrites per file), so re-runs are safe.
+const SKILL_DSTS = [
+  join(TARGET, ".claude", "skills", "smart-search-cli"),
+  join(TARGET, ".agents", "skills", "smart-search-cli"),
+];
 
 function log(msg) { console.log(`[add:smart-search] ${msg}`); }
 function dry(msg) { if (DRY) console.log(`[dry-run] would: ${msg}`); }
@@ -99,8 +106,8 @@ if (!ver) {
   log(`smart-search OK — ${ver}`);
 }
 
-// ---- step 3/4: copy bundled skill → .claude/skills/ ----
-log("step 3/4: copy skills/smart-search-cli -> .claude/skills/");
+// ---- step 3/4: copy bundled skill → .claude/skills/ + .agents/skills/ ----
+log("step 3/4: copy skills/smart-search-cli -> .claude/skills/ + .agents/skills/");
 const globalRoot = DRY ? "<npm root -g>" : capture("npm", ["root", "-g"]);
 const candidates = [
   join(globalRoot, "@konbakuyomu", "smart-search", "skills", "smart-search-cli"),
@@ -114,8 +121,10 @@ if (!src) {
   console.error("    https://github.com/konbakuyomu/smartsearch -> .claude/skills/smart-search-cli/");
   if (!DRY) process.exit(1);
 } else {
-  const n = copyTree(src, SKILL_DST);
-  log(`copied ${n} file(s) -> .claude/skills/smart-search-cli/`);
+  for (const dst of SKILL_DSTS) {
+    const n = copyTree(src, dst);
+    log(`copied ${n} file(s) -> ${relative(TARGET, dst) || dst}`);
+  }
 }
 
 // ---- step 4/4: guide ----

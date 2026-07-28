@@ -24,14 +24,21 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, copyFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const argv = process.argv.slice(2);
 const DRY = argv.includes("--dry-run");
 
 const TARGET = process.cwd();
 const VENDOR_ASSAY = join(TARGET, "vendor", "assay");
-const SKILL_DST = join(TARGET, ".claude", "skills", "assay-builder");
+// Skill overlay destinations: .claude/skills/ (Claude Code baseline) +
+// .agents/skills/ (shared layer — Codex / Gemini CLI / Pi / Kimi Code; see
+// platform-map.md "Shared .agents/skills/"). copyTree is idempotent
+// (force-overwrites per file), so re-runs are safe.
+const SKILL_DSTS = [
+  join(TARGET, ".claude", "skills", "assay-builder"),
+  join(TARGET, ".agents", "skills", "assay-builder"),
+];
 const ASSAY_REPO = "https://github.com/X-T-E-R/assay.git";
 
 function log(msg) { console.log(`[add:assay] ${msg}`); }
@@ -155,15 +162,17 @@ if (!ver) {
 }
 
 // ---- step 5/6: copy skill ----
-log("step 5/6: copy skills/assay-builder -> .claude/skills/");
+log("step 5/6: copy skills/assay-builder -> .claude/skills/ + .agents/skills/");
 const skillSrc = join(VENDOR_ASSAY, "skills", "assay-builder");
 if (!existsSync(skillSrc)) {
   console.error(`[add:assay] skill source not found: ${skillSrc}`);
   console.error("  the assay repo may have reorganised skills/. Inspect vendor/assay/skills/.");
   if (!DRY) process.exit(1);
 } else {
-  const n = copyTree(skillSrc, SKILL_DST);
-  log(`copied ${n} file(s) -> .claude/skills/assay-builder/`);
+  for (const dst of SKILL_DSTS) {
+    const n = copyTree(skillSrc, dst);
+    log(`copied ${n} file(s) -> ${relative(TARGET, dst) || dst}`);
+  }
 }
 
 // ---- step 6/6: guide ----

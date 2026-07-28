@@ -1,0 +1,15 @@
+# Python bytecode caches (defense-in-depth; also deleted from disk).
+# npm ignores via minimatch when no nested .git/.npmignore override.
+**/__pycache__/
+**/__pycache__/**
+*.pyc
+*.pyo
+
+# Rust build artifacts (glua_test ships prebuilt bin/ only, not target/).
+**/target/
+target/
+
+# Local editor / OS cruft.
+.DS_Store
+*.swp
+grep.exe.stackdump

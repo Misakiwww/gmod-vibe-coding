@@ -1,0 +1,34 @@
+# .gitnexusignore — gitnexus denoise for the gmod-vibe-coding dist repo
+#
+# Goal: index ONLY the dist's own source — the .mjs install scripts, the
+# skeleton/.trellis scripts+spec, the GMod profile source (agents/skills/spec/
+# tools/*.py/glualsp), docs, and .claude — while skipping the ~920M of vendored
+# binaries, Rust build artifacts, and dependency trees that would poison the
+# knowledge graph.
+#
+# Keep indexed:  scripts/ skeleton/ docs/ .claude/ .trellis/
+#                profiles/gmod/{agents,skills,spec,glua-lsp,scripts,gates-g1.txt}
+#                profiles/gmod/tools/*.py   (real GMod tools source)
+# Drop:          vendor/ (vendored gitnexus-gmod dist — no gitnexus-on-gitnexus)
+#                node_modules/  (npm deps)
+#                profiles/gmod/tools/glua_test/{target,bin}/  (Rust artifacts)
+#                *.exe *.pdb *.dll  (prebuilt shipped binaries, not source)
+#                .git/
+
+# vendored gitnexus-gmod dist + its own node_modules
+vendor/
+
+# npm dependencies
+node_modules/
+
+# Rust engine build artifacts (profiles/gmod/tools/glua_test is ~107M of these)
+profiles/gmod/tools/glua_test/target/
+profiles/gmod/tools/glua_test/bin/
+
+# prebuilt / shipped binaries (these ARE shipped to users, just not source to index)
+*.exe
+*.pdb
+*.dll
+
+# git / VCS noise
+.git/

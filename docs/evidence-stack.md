@@ -57,15 +57,21 @@ Both scripts support `--dry-run` to preview without side effects.
 ## Multi-platform skill sync
 
 `add:smart-search` + `add:assay` overlay `.claude/skills/` (baseline, matching
-`add:gitnexus` / `add:gmod`). For other editors, copy the skill directory:
+`add:gitnexus` / `add:gmod`) **and** `.agents/skills/` (the shared layer that
+Codex / Gemini CLI / Pi / Kimi Code read — see platform-map.md "Shared
+`.agents/skills/`"). Both destinations are written automatically; for any other
+editor that reads `.agents/skills/`, no manual copy is needed.
 
 ```bash
-# example: sync smart-search skill to .codex + .agents
-cp -r .claude/skills/smart-search-cli   .codex/skills/
-cp -r .claude/skills/smart-search-cli   .agents/skills/
-# assay-builder likewise
-cp -r .claude/skills/assay-builder      .codex/skills/
-cp -r .claude/skills/assay-builder      .agents/skills/
+# what the add:* scripts already do (no manual action required):
+#   .claude/skills/smart-search-cli/   (Claude Code baseline)
+#   .agents/skills/smart-search-cli/   (shared — Codex/Gemini CLI/Pi/Kimi Code)
+#   .claude/skills/assay-builder/      (likewise)
+#   .agents/skills/assay-builder/      (likewise)
+#
+# example: sync to an editor with its OWN skill dir (e.g. Cursor, Kiro)
+cp -r .claude/skills/smart-search-cli   .cursor/skills/
+cp -r .claude/skills/assay-builder      .kiro/skills/
 ```
 
 See `.claude/skills/trellis-meta/references/platform-files/platform-map.md`

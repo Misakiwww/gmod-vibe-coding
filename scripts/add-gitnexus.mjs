@@ -14,7 +14,7 @@
 //   npm run add:gitnexus -- -c claude # limit setup to one editor
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -68,27 +68,36 @@ run("npm", ["install", "--no-audit", "--no-fund"], VENDOR_DIR);
 console.log("[add:gitnexus] step 2/4: gitnexus-gmod setup (MCP config, vendored)");
 run("node", [VENDOR_BIN, "setup", ...AGENT_FLAG]);
 
-// 3. overlay gitnexus-* skills → .claude/skills/gitnexus-*/
+// 3. overlay gitnexus-* skills → .claude/skills/ + .agents/skills/
 //    These are generic MCP-usage guides (exploring / impact / debugging /
 //    refactoring / guide / cli). They teach the AI when and how to call each
 //    GitNexus MCP tool, independent of the indexed repo.
+//    Destinations: .claude/skills/ (Claude Code baseline) + .agents/skills/
+//    (shared layer — Codex / Gemini CLI / Pi / Kimi Code; see platform-map.md
+//    "Shared .agents/skills/"). Idempotent: cpSync force-overwrites per file.
 console.log("[add:gitnexus] step 3/4: overlay gitnexus-* skills");
 let skillCount = 0;
 if (!existsSync(SKILLS_SRC)) {
   console.warn(`[add:gitnexus] skills source not found at ${SKILLS_SRC} — skipping skill overlay.`);
 } else {
-  const dest = join(TARGET, ".claude", "skills");
-  for (const entry of readdirSync(SKILLS_SRC)) {
-    if (!entry.startsWith("gitnexus-")) continue;
-    const srcDir = join(SKILLS_SRC, entry);
-    if (!statSync(srcDir).isDirectory()) continue;
-    const dstDir = join(dest, entry);
-    dry(`cp -r skills/${entry} → .claude/skills/${entry}`);
-    if (!DRY) cpSync(srcDir, dstDir, { recursive: true, force: true });
-    skillCount++;
+  const skillDsts = [
+    join(TARGET, ".claude", "skills"),
+    join(TARGET, ".agents", "skills"), // platform-map shared layer (Codex/Gemini/Pi/Kimi)
+  ];
+  for (const dest of skillDsts) {
+    if (!DRY) mkdirSync(dest, { recursive: true });
+    for (const entry of readdirSync(SKILLS_SRC)) {
+      if (!entry.startsWith("gitnexus-")) continue;
+      const srcDir = join(SKILLS_SRC, entry);
+      if (!statSync(srcDir).isDirectory()) continue;
+      const dstDir = join(dest, entry);
+      dry(`cp -r skills/${entry} → ${relative(TARGET, dstDir) || dstDir}`);
+      if (!DRY) cpSync(srcDir, dstDir, { recursive: true, force: true });
+      if (dest === join(TARGET, ".claude", "skills")) skillCount++;
+    }
   }
   if (skillCount > 0) {
-    console.log(`[add:gitnexus] overlaid ${skillCount} gitnexus skill(s) into .claude/skills/`);
+    console.log(`[add:gitnexus] overlaid ${skillCount} gitnexus skill(s) into .claude/skills/ + .agents/skills/`);
   } else {
     console.warn(`[add:gitnexus] no gitnexus-* skill dirs found under ${SKILLS_SRC}`);
   }
@@ -113,7 +122,8 @@ Tips:
   node vendor/gitnexus-gmod/dist/cli/index.js mcp                   # start MCP server (stdio)
   node vendor/gitnexus-gmod/dist/cli/index.js uninstall             # remove MCP entries
 
-Skills overlaid into .claude/skills/gitnexus-*/:
+Skills overlaid into .claude/skills/gitnexus-*/ and .agents/skills/gitnexus-*/
+(shared layer for Codex / Gemini CLI / Pi / Kimi Code — see platform-map.md):
   gitnexus-exploring        — "How does X work?" (query / context / processes)
   gitnexus-impact-analysis  — "What breaks if I change X?" (impact / detect_changes)
   gitnexus-debugging        — "Why is X failing?" (query / context / trace / cypher)

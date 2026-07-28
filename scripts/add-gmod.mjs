@@ -74,11 +74,89 @@ function run(cmd, args, cwd) {
   return res.status;
 }
 
+// ---- patch helper (B-arch1 + B-arch2): idempotent text injection ----
+//   patchFile(file, marker, block) — if `file` lacks `marker`, append `block`
+//   (mark + content + mark) at EOF. Idempotent: re-runs are no-ops once the
+//   marker is present. In --dry-run mode it logs the would-be change instead.
+//   Used to inject the GMod L1 orchestration into trellis-check.md (B-arch1)
+//   and the GMod Phase 2.5 anchor into .trellis/workflow.md (B-arch2).
+//   Why patch at runtime instead of shipping a patched base: the base
+//   skeleton (incl. trellis-check.md + workflow.md) ships from the
+//   upstream @mindfoldhq/trellis template; dist does NOT fork it. Patching at
+//   overlay time keeps the base generic for non-GMod projects (the injected
+//   block is conditional — non-GMod never has tools/l1_check.py so the AI
+//   skips it).
+function patchFile(file, marker, block) {
+  const rel = relative(TARGET, file) || file;
+  if (!existsSync(file)) {
+    dry(`patch ${rel} (file absent — skip)`);
+    return false;
+  }
+  const original = readFileSync(file, "utf-8");
+  if (original.includes(marker)) {
+    log(`${rel} already patched (marker present) — skip`);
+    return false;
+  }
+  dry(`patch ${rel} — inject marker block`);
+  if (DRY) return true;
+  // Ensure exactly one trailing newline before appending.
+  const sep = original.endsWith("\n") ? "\n" : "\n\n";
+  writeFileSync(file, original + sep + block + "\n");
+  return true;
+}
+
+//   patchTomlInstructions(file, marker, block) — like patchFile, but inserts
+//   the block INSIDE the `developer_instructions = """..."""` triple-quoted
+//   string, just before its closing `"""`. Required because appending raw
+//   markdown at EOF would break TOML parsing (`## heading` is not valid TOML).
+//   Codex's trellis-check.toml carries its prompt body in that string; the
+//   injected block lands inside the prompt text where Codex actually reads it.
+//   Idempotent via the same marker check; no-op in dry-run (logs only).
+function patchTomlInstructions(file, marker, block) {
+  const rel = relative(TARGET, file) || file;
+  if (!existsSync(file)) {
+    dry(`patch ${rel} (file absent — skip)`);
+    return false;
+  }
+  const original = readFileSync(file, "utf-8");
+  if (original.includes(marker)) {
+    log(`${rel} already patched (marker present) — skip`);
+    return false;
+  }
+  // Find the closing triple-quote of developer_instructions. The upstream
+  // template writes `developer_instructions = """` ... `"""` as the last
+  // top-level value. We insert before the FIRST standalone `"""` that follows
+  // the developer_instructions opener.
+  const openIdx = original.indexOf('developer_instructions');
+  if (openIdx < 0) {
+    log(`${rel} has no developer_instructions field — skip toml patch`);
+    return false;
+  }
+  const openQuoteIdx = original.indexOf('"""', openIdx);
+  if (openQuoteIdx < 0) {
+    log(`${rel} developer_instructions not triple-quoted — skip toml patch`);
+    return false;
+  }
+  const closeQuoteIdx = original.indexOf('"""', openQuoteIdx + 3);
+  if (closeQuoteIdx < 0) {
+    log(`${rel} unterminated developer_instructions string — skip toml patch`);
+    return false;
+  }
+  dry(`patch ${rel} — inject marker block before closing """`);
+  if (DRY) return true;
+  const before = original.slice(0, closeQuoteIdx);
+  const after = original.slice(closeQuoteIdx);
+  // Two newlines separate the new block from the preceding prompt body.
+  const sep = before.endsWith("\n") ? "\n" : "\n\n";
+  writeFileSync(file, before + sep + block + "\n" + after);
+  return true;
+}
+
 console.log(DRY ? "[dry-run] simulating add:gmod" : "[add:gmod] starting");
 log(`target project: ${TARGET}`);
 
 // ---- step 1: preflight checks ----
-log("step 1/5: preflight");
+log("step 1/7: preflight");
 if (!existsSync(PROFILE_DIR)) {
   console.error(`[add:gmod] FATAL: profile source not found: ${PROFILE_DIR}`);
   console.error("        This repo is missing profiles/gmod/. Clone / checkout ST3.");
@@ -94,7 +172,7 @@ log(`profile source OK (${PROFILE_DIR})`);
 log(`vendor dist OK (${VENDOR_DIR})`);
 
 // ---- step 2: overlay profiles/gmod/ onto target ----
-log("step 2/5: overlay GMod profile onto project");
+log("step 2/7: overlay GMod profile onto project");
 
 // The profile tree maps 1:1 onto project-relative paths.
 //   profiles/gmod/agents/        → .claude/agents/  (and platform overlays)
@@ -107,6 +185,10 @@ log("step 2/5: overlay GMod profile onto project");
 const overlays = [
   { src: join(PROFILE_DIR, "agents"), dst: join(TARGET, ".claude", "agents") },
   { src: join(PROFILE_DIR, "skills"), dst: join(TARGET, ".claude", "skills") },
+  // .agents/skills/ mirror — Codex / Gemini CLI / Pi / Kimi Code read the
+  // shared .agents/skills/ layer (see platform-map.md "Shared .agents/skills/").
+  // Idempotent: copyTree merges + force-overwrites, so re-runs are safe.
+  { src: join(PROFILE_DIR, "skills"), dst: join(TARGET, ".agents", "skills") },
   { src: join(PROFILE_DIR, "tools"),  dst: join(TARGET, "tools") },
   { src: join(PROFILE_DIR, "spec"),    dst: join(TARGET, ".trellis", "spec") },
   // scripts: GMod profile-provided gates plugin (lint_profile.py — lua_contract_lint).
@@ -136,7 +218,7 @@ if (existsSync(luarcSrc)) {
 }
 
 // ---- step 3: npm install vendor dist runtime deps ----
-log("step 3/5: install vendored GMod GitNexus runtime deps");
+log("step 3/7: install vendored GMod GitNexus runtime deps");
 log("(this fetches pino, commander, tree-sitter, etc. into vendor/gitnexus-gmod/node_modules)");
 run("npm", ["install", "--no-audit", "--no-fund"], VENDOR_DIR);
 
@@ -156,7 +238,7 @@ if (verify.status !== 0 || !ver) {
 }
 
 // ---- step 4: fill gates G1 core-file list ----
-log("step 4/5: fill gates G1 core-file list");
+log("step 4/7: fill gates G1 core-file list");
 const gatesSrc = join(PROFILE_DIR, "gates-g1.txt");
 const gatesList = readFileSync(gatesSrc, "utf-8")
   .split("\n")
@@ -192,8 +274,118 @@ if (existsSync(gatesPy)) {
   for (const p of gatesList) log(`    "${p}",`);
 }
 
-// ---- step 5: guide ----
-log("step 5/5: done");
+// ---- step 5: patch trellis-check agents with conditional L1 orchestration (B-arch1) ----
+// Injects a GMod-L1 section into .claude/agents/trellis-check.md AND
+// .codex/agents/trellis-check.toml so the dispatched reviewer runs the L1a-d
+// matrix. The section is CONDITIONAL: it tells the AI to only run when
+// tools/l1_check.py exists — non-GMod projects (no overlay) never see the file
+// and the guard skips harmlessly. Closes audit-report §7 B-arch1.
+log("step 5/7: patch trellis-check agents (B-arch1 — L1 orchestration)");
+const TRELLIS_CHECK_MARKER = "<!-- trellis-check:gmod-l1-orchestration (B-arch1) -->";
+const TRELLIS_CHECK_MD_BLOCK = `${TRELLIS_CHECK_MARKER}
+## GMod L1 verification matrix (conditional)
+
+If this is a GMod project (project root has \`.luarc.json\` and \`tools/l1_check.py\`
+exists — overlaid by \`npm run add:gmod\`), run the unified L1 dispatch entry as
+part of step 4 (Run Verification), BEFORE declaring COMPLETE:
+
+\`\`\`bash
+python tools/l1_check.py --staged          # pre-commit: scan staged .lua only
+# or, for full-scope review:
+python tools/l1_check.py                   # scan git-diff .lua
+python tools/l1_check.py --json            # machine-readable for structured reports
+\`\`\`
+
+\`l1_check.py\` dispatches L1a (LuaLS / luals_check.py), L1b (Rust glua_sim /
+glua_sim_runner.py), and L1d (project lint / lua_contract_lint.py). Missing
+binaries degrade to WARN (exit 0); real Error-level findings FAIL (BLOCKER).
+
+Layer reference: \`.trellis/spec/guides/testing-layers.md\` (L1a-d) +
+\`.trellis/spec/guides/gmod-workflow.md\` (Phase 2.5 test matrix).
+
+Non-GMod projects: tools/l1_check.py is absent → skip this section entirely;
+fall back to the project's own lint command (or "no lint configured, skipped").
+<!-- /trellis-check:gmod-l1-orchestration -->`;
+patchFile(join(TARGET, ".claude", "agents", "trellis-check.md"),
+  TRELLIS_CHECK_MARKER, TRELLIS_CHECK_MD_BLOCK);
+
+// .codex/agents/trellis-check.toml — keep behaviour equivalent across platforms
+// (.md is Claude/Cursor/etc, .toml is Codex). The block is injected INSIDE the
+// developer_instructions triple-quoted string (via patchTomlInstructions) so
+// the TOML stays parseable — appending markdown at EOF would break the parser.
+// Built with string concatenation (+) rather than a template literal because
+// the body contains literal backticks (`npm run add:gmod`) that would
+// terminate a template literal — concatenation sidesteps that escaping hazard.
+const TRELLIS_CHECK_TOML_BLOCK = [
+  TRELLIS_CHECK_MARKER,
+  "GMod L1 verification matrix (conditional)",
+  "",
+  "If this is a GMod project (project root has .luarc.json and tools/l1_check.py",
+  "exists — overlaid by `npm run add:gmod`), run the unified L1 dispatch entry as",
+  "part of \"Run verification\" BEFORE declaring COMPLETE:",
+  "",
+  "    python tools/l1_check.py --staged          # pre-commit: staged .lua only",
+  "    python tools/l1_check.py                   # full review: git-diff .lua",
+  "    python tools/l1_check.py --json            # machine-readable",
+  "",
+  "l1_check.py dispatches L1a (LuaLS), L1b (Rust glua_sim), L1d (project lint).",
+  "Missing binaries degrade to WARN (exit 0); real Error-level findings FAIL.",
+  "",
+  "Layer reference: .trellis/spec/guides/testing-layers.md (L1a-d) +",
+  ".trellis/spec/guides/gmod-workflow.md (Phase 2.5 test matrix).",
+  "",
+  "Non-GMod projects: tools/l1_check.py is absent -> skip; fall back to the",
+  "project's own lint command (or \"no lint configured, skipped\").",
+  "<!-- /trellis-check:gmod-l1-orchestration -->",
+].join("\n");
+patchTomlInstructions(join(TARGET, ".codex", "agents", "trellis-check.toml"),
+  TRELLIS_CHECK_MARKER, TRELLIS_CHECK_TOML_BLOCK);
+
+// ---- step 6: patch .trellis/workflow.md with GMod Phase 2.5 anchor (B-arch2) ----
+// Injects a GMod-only Phase 2.5 subsection between Phase 2 and Phase 3 so the
+// AI knows (after dispatching trellis-implement/check in Phase 2) to run the
+// GMod five-layer test matrix before finishing. CONDITIONAL by content (the
+// subsection itself says "GMod only — skip if not a GMod project"); the
+// workflow-state breadcrumb machinery is untouched (no new [workflow-state:*]
+// tags), so inject-workflow-state.py keeps parsing the existing tag blocks.
+// Closes audit-report §7 B-arch2. Idempotent via the marker check.
+log("step 6/7: patch .trellis/workflow.md (B-arch2 — GMod Phase 2.5 anchor)");
+const WORKFLOW_MARKER = "<!-- workflow:gmod-phase-2.5 (B-arch2) -->";
+const WORKFLOW_BLOCK = `${WORKFLOW_MARKER}
+### Phase 2.5: GMod test matrix (conditional — skip if not a GMod project)
+
+> Applies ONLY to GMod projects (project root has \`.luarc.json\` — overlaid by
+> \`npm run add:gmod\`). Non-GMod projects: skip Phase 2.5 entirely, go straight
+> from Phase 2 to Phase 3. This is an informational anchor — it does NOT add a
+> workflow-state breadcrumb and does NOT change Phase 2/3 step numbering.
+
+Between Phase 2 (Execute: implement + check) and Phase 3 (Finish: spec + commit),
+GMod projects run the five-layer verification matrix defined in:
+
+- \`profiles/gmod/spec/guides/gmod-workflow.md\` — Phase 2.5 positioning + matrix overview
+- \`profiles/gmod/spec/guides/testing-layers.md\` — L1a-d / L2 / L3 / U detailed layers
+
+Quick reference (see guides above for full detail):
+
+| Layer | Sub | Tool | Gate |
+|---|---|---|---|
+| L1 static + sim | L1a LuaLS / L1b Rust / L1c LuaJIT / L1d lint | \`tools/l1_check.py\` (unified) | L1d E-level = BLOCKER |
+| L2 isolated runtime | — | GLuaTest on local srcds | hard-block on FAIL |
+| L3 full server | — | \`probe_orchestrator.py\` | soft-guide |
+
+Action for the main session during Phase 2.5:
+1. \`trellis-check\` runs \`tools/l1_check.py\` as part of its verification step
+   (B-arch1 patch — only if the file exists).
+2. If L2/L3 layers are in scope for this task, follow gmod-workflow.md's
+   runbook (local srcds for L2, probe_orchestrator for L3).
+3. Only proceed to Phase 3 (Finish) once every in-scope layer is PASS or
+   explicitly waived with a recorded reason.
+<!-- /workflow:gmod-phase-2.5 -->`;
+patchFile(join(TARGET, ".trellis", "workflow.md"),
+  WORKFLOW_MARKER, WORKFLOW_BLOCK);
+
+// ---- step 7: guide ----
+log("step 7/7: done");
 console.log(`
 ==============================================================
   GMod profile installed
@@ -215,6 +407,14 @@ What you got:
   - GMod spec guides: gmod-guardrails, testing-layers.
   - gates.py G1 core-file list filled with standard gamemode files.
   - .luarc.json (LuaLS / GMod) at project root.
+  - tools/l1_check.py — unified L1 dispatch (L1a LuaLS / L1b Rust / L1d lint).
+    trellis-check calls this automatically when present (B-arch1 patch).
+  - .claude/agents/trellis-check.md + .codex/agents/trellis-check.toml patched
+    with a conditional GMod L1 orchestration section (idempotent; marker-guarded).
+  - .trellis/workflow.md patched with a GMod Phase 2.5 anchor subsection
+    (idempotent; marker-guarded; workflow-state tags untouched — B-arch2).
+  - .agents/skills/ mirror — Codex / Gemini CLI / Pi / Kimi Code read the
+    shared .agents/skills/ layer (platform-map "Shared .agents/skills/").
 
 Next steps:
 

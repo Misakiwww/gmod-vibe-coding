@@ -83,11 +83,14 @@ When this doc says "L1/L2/L3" it means **verification layer**. Probe run levels 
 ### L1 unified dispatch
 
 ```bash
-# trellis-check agent currently calls:
+# trellis-check agent calls the unified L1 entry (if present):
+python tools/l1_check.py [--staged] [--json] [files...]   # L1a LuaLS / L1b Rust / L1d lint
+# — added in 0.2.2 (audit §7 B-arch1); conditional on tools/l1_check.py existing.
+#
+# Fallback (no l1_check.py, or running layers individually):
 python tools/lua_contract_lint.py <changed .lua>     # L1d project conventions
 python tools/glua_sim_runner.py --summary <changed>  # L1b behavior simulation
 luajit -e "assert(loadfile('<file>'))"               # syntax/compile check
-# L1a-d 由 trellis-check 编排(无独立 l1_check.py 入口)
 ```
 
 ---
